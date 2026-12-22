@@ -19,7 +19,7 @@ const server=http.createServer((q,r)=>{
   if(q.headers['if-none-match']===tag){r.writeHead(304);return r.end()}
   let gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-cache',etag:tag,vary:'accept-encoding',...(gz?{'content-encoding':'gzip'}:{})});return r.end(q.method==='HEAD'?undefined:gz?packed:page)}
  // ground and wall surfaces, one small file each, fetched by the game when an arena needs them
- let m=/^\/ground\/([a-z]{2,20})\.js$/.exec(u),f=m&&surface(m[1])
+ let m=/^\/ground\/([a-z_]{2,24})\.js$/.exec(u),f=m&&surface(m[1])
  if(f){if(q.headers['if-none-match']===f.tag){r.writeHead(304);return r.end()}let gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');r.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'public, max-age=3600',etag:f.tag,vary:'accept-encoding',...(gz?{'content-encoding':'gzip'}:{})});return r.end(q.method==='HEAD'?undefined:gz?f.gz:f.raw)}
  r.writeHead(404,{'content-type':'text/plain'});r.end('Not found')})
 // ---- websocket framing

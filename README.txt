@@ -1,3 +1,6 @@
+Photoreal edition (branch: photoreal). Same rules, cars, arenas and online play as the main game,
+with real skies, film-style camera and natural light. The main branch is the arcade edition.
+
 SHATTERDRIVE SERVER
 
 Runs the game page and the online play together. Needs Node.js 18 or newer (nodejs.org). Nothing else to install.
