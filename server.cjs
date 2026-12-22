@@ -22,9 +22,9 @@ const server=http.createServer((q,r)=>{
  let m=/^\/ground\/([a-z_]{2,24})\.js$/.exec(u),f=m&&surface(m[1])
  if(f){if(q.headers['if-none-match']===f.tag){r.writeHead(304);return r.end()}let gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');r.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'public, max-age=3600',etag:f.tag,vary:'accept-encoding',...(gz?{'content-encoding':'gzip'}:{})});return r.end(q.method==='HEAD'?undefined:gz?f.gz:f.raw)}
  // songs, streamed from disk so that browsers can seek and loop
- let so=/^\/music\/([a-z]{2,20})\.mp3$/.exec(u);if(so){let file=path.join(path.dirname(GAME),'music',so[1]+'.mp3'),st=null;try{st=fs.statSync(file)}catch{}
+ let so=/^\/(music|art)\/([a-z_]{2,24})\.(mp3|jpg)$/.exec(u);if(so){let file=path.join(path.dirname(GAME),so[1],so[2]+'.'+so[3]),st=null;try{st=fs.statSync(file)}catch{}
   if(st){let R=/^bytes=(\d*)-(\d*)$/.exec(q.headers.range||''),a=0,z=st.size-1;if(R&&(R[1]||R[2])){if(R[1]){a=+R[1];if(R[2])z=Math.min(z,+R[2])}else a=Math.max(0,st.size-R[2]);if(a>z){r.writeHead(416,{'content-range':'bytes */'+st.size});return r.end()}}else R=null
-   r.writeHead(R?206:200,{'content-type':'audio/mpeg','accept-ranges':'bytes','content-length':z-a+1,'cache-control':'public, max-age=86400',...(R?{'content-range':'bytes '+a+'-'+z+'/'+st.size}:{})});if(q.method==='HEAD')return r.end();return fs.createReadStream(file,{start:a,end:z}).on('error',()=>r.destroy()).pipe(r)}}
+   r.writeHead(R?206:200,{'content-type':so[3]==='jpg'?'image/jpeg':'audio/mpeg','accept-ranges':'bytes','content-length':z-a+1,'cache-control':'public, max-age=86400',...(R?{'content-range':'bytes '+a+'-'+z+'/'+st.size}:{})});if(q.method==='HEAD')return r.end();return fs.createReadStream(file,{start:a,end:z}).on('error',()=>r.destroy()).pipe(r)}}
  r.writeHead(404,{'content-type':'text/plain'});r.end('Not found')})
 // ---- websocket framing
 class Sock{
