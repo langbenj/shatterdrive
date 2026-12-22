@@ -1262,7 +1262,7 @@ float fbm9(vec2 p){return noise(p)*.55+noise(p*2.1+7.)*.3+noise(p*4.3+3.)*.15;}
 vec3 grand(float k,vec3 L,float s,float nv,vec3 dye){
  float t=skyT,u=L.z,h=L.y,a=abs(L.x);vec2 p=vec2(u,h*1.3+a*.5);vec3 e=vec3(0.);
  if(k<.5){ // spectrum: colour rolls down the car pane by pane, chased by a white glint
-  float w=u*.30-t*.32+s*.16+h*.18;vec3 c=hue9(w);float g=pow(max(0.,sin(u*1.3-t*2.6+s*1.1)),14.);e=c*(.75+.45*sin(t*2.+s*40.))+vec3(1.)*g*2.6+hue9(w+.5)*pow(1.-nv,3.)*1.3;
+  float w=u*.42-t*.30+s*.10+h*.25;vec3 c=hue9(w);c*=c;float g=pow(max(0.,sin(u*1.3-t*2.6+s*1.1)),26.);e=c*(1.0+.35*sin(t*2.+s*40.))+vec3(1.)*g*1.8+hue9(w+.4)*pow(1.-nv,4.)*.35;
  }else if(k<1.5){ // solar storm: boiling plasma and flares
   float f=fbm9(p*2.2+vec2(t*.55,-t*.8)),q=fbm9(p*3.4+f*2.4-vec2(0.,t*1.1)),x=smoothstep(.28,.78,q);e=mix(vec3(.35,.01,.0),vec3(1.5,.30,.02),x)+vec3(2.4,1.5,.45)*smoothstep(.62,.86,q)+vec3(2.6,1.9,1.)*pow(max(0.,sin(u*1.7+f*5.-t*1.6)),24.);
  }else if(k<2.5){ // the serpent: scales slide along the body behind a golden pulse
@@ -1339,7 +1339,7 @@ void main(){
  col+=skyA*(.05+.5*shard)*pow(1.-nv,3.)+sunC*shard*pow(lobe,96.)*8.;
  if(fin==3.)col+=dye*body*(.55+.45*sin(skyT*2.2+L.z*3.+L.y*5.+noise(L.xz*4.+skyT*.4)*5.))*.50;
  if(fin==5.){vec3 q=(L+V*.10)*34.;vec2 c2=abs(A.y)>.6?q.xz:q.zy;float hs=hash(floor(c2));vec2 f2=fract(c2)-.5;col+=vec3(.9,.95,1.)*step(.86,hs)*smoothstep(.34,.0,length(f2))*(.45+.55*sin(skyT*3.+hs*90.))*2.2*body;}
- if(fin>5.5){vec3 e9=grand(fin-6.,L,seedy,nv,dye);float day=.16+.30*dot(sunC+skyB,vec3(.3333));col=mix(col,col*.30+e9*day*(.62+.38*nv),max(body,.6*shard));}
+ if(fin>5.5){vec3 e9=grand(fin-6.,L,seedy,nv,dye);float day=.40+.52*dot(sunC+skyB,vec3(.3333));e9=pow(max(e9,vec3(0.)),vec3(1.2));col=mix(col,col*.12+e9*day*(.62+.38*nv),max(body,.6*shard));}
  col+=beamLight(W,n,V,dye,Q);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -5594,7 +5594,7 @@ function startButton(root){
 // ================================================================ secret skins, and the achievements carousel
 const SECRET=/[?&]preview\b/.test(location.search),boughtOf=k=>[1,2,3,4,5].filter(i=>memory.owned[k+'/'+i]).length
 const secretC=new T.Color
-function stepSecret(){leads.grand.color.copy(secretC.setHSL((worldTime*.11)%1,.85,.62)).multiplyScalar(realLight[realm.id]?.night?1:1.6)}
+function stepSecret(){leads.grand.color.copy(secretC.setHSL((worldTime*.11)%1,.7,.05))}
 function showSkins(){
  let k=A.skin,on=tryOn??wearing(k),worn=wearing(k),n=boughtOf(k)
  $('skins').innerHTML=[0,1,2,3,4,5,6].map(i=>{let q=lookOf(k,i),J=q?q[5].split(' '):palettes[k].map(c=>'#'+c.getHexString()),own=owns(k,i),hid=i===6&&!own,short=q?q[4]-memory.bank:0,arm=armed===i&&!own
