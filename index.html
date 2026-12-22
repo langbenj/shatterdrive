@@ -2562,10 +2562,13 @@ function wreckSound(c){let q=fxAt(c.p,34);fx('wreck',1.1*q.k,{pan:q.pan,dull:Mat
 function landSound(peak){let v=clamp(.28+peak*.10,.28,.95);if(!fx('thud',v,{rate:1.05})){tone(107,34,.26,.56);tone(630,113,.35,.43,'noise');return}fx('slam',v*.45,{rate:1.35});if(peak>4)fx('crunch',v*.3,{delay:.02,rate:1.4})}
 // ---- music: one song for the menu, one for each arena. SONGS lists the ones that are in the game; the rest use the original theme.
 const SONGS=["amber", "carnival", "forge", "frost", "garden", "lantern", "lunar", "menu", "nave", "neon", "prism", "reef"],themeSrc=score.getAttribute('src');let songOn='theme',songFade=1,songNext=null
+// Each file is asked for by its own fingerprint, so a changed song or picture is never an old saved copy.
+const FILE_TAGS={"music/amber.mp3":"252558fc","music/carnival.mp3":"c08b51e8","music/clip_amber.mp3":"fe6fa0b1","music/clip_carnival.mp3":"b1856a11","music/clip_forge.mp3":"71ab9261","music/clip_frost.mp3":"a30c57ee","music/clip_garden.mp3":"54e9387b","music/clip_lantern.mp3":"857f6dd5","music/clip_lunar.mp3":"1765ab06","music/clip_nave.mp3":"3c61886d","music/clip_neon.mp3":"9746435f","music/clip_prism.mp3":"023ff669","music/clip_reef.mp3":"8cba8154","music/forge.mp3":"02fcae0c","music/frost.mp3":"c4982582","music/garden.mp3":"12d5ec5b","music/lantern.mp3":"89cf9d65","music/lunar.mp3":"e113c893","music/menu.mp3":"db0006fe","music/nave.mp3":"f4768926","music/neon.mp3":"127297a8","music/prism.mp3":"2b4b2660","music/reef.mp3":"a8df7a52","art/amber.jpg":"8aa43f10","art/carnival.jpg":"03c08677","art/forge.jpg":"442af4e7","art/frost.jpg":"7d0554a6","art/garden.jpg":"6feab74d","art/lantern.jpg":"5a5b8430","art/lunar.jpg":"aa9cbd33","art/nave.jpg":"82025254","art/neon.jpg":"63b509d3","art/prism.jpg":"ecaf7ec2","art/reef.jpg":"db0d8327"};
+async function fetchNew(f){let t=FILE_TAGS[f];if(t){try{let r=await fetch(f+'?v='+t);if(r.ok)return r}catch{}}return fetch(f,{cache:'no-cache'})}
 const songUrl={};
 function songLoad(k){ // fetched whole, so it loops without waiting on the network
  if(k==='theme'||!k||songUrl[k]!==undefined)return;songUrl[k]=null
- fetch('music/'+k+'.mp3').then(r=>r.ok?r.blob():Promise.reject(Error(r.status))).then(b=>{songUrl[k]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));mixSound()}).catch(e=>{console.warn('song',k,e.message);songDrop(k)})}
+ fetchNew('music/'+k+'.mp3').then(r=>r.ok?r.blob():Promise.reject(Error(r.status))).then(b=>{songUrl[k]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));mixSound()}).catch(e=>{console.warn('song',k,e.message);songDrop(k)})}
 function songDrop(k){let i=SONGS.indexOf(k);if(i>=0)SONGS.splice(i,1);if(songNext===k)songNext=null;if(clipOn===k)clipOn=null;mixSound()}
 const songPos={},isClip=k=>!!k&&k.startsWith('clip_')
 const songFor=()=>garage?(clipOn||(SONGS.includes('menu')?'menu':null)):isPaused()?(SONGS.includes('menu')?'menu':null):ended?null:SONGS.includes(realm.id)?realm.id:'theme'
@@ -5059,7 +5062,7 @@ async function arenaReady(limit=20000){
 function loadHide(){BD.remove('building')}
 // ---- arena pictures
 const artUrl={};let artAsked=false
-function artLoad(){if(artAsked)return;artAsked=true;(async()=>{for(let i of [pick,...realms.keys()]){let id=realms[i].id;if(artUrl[id])continue;try{let r=await fetch('art/'+id+'.jpg');if(!r.ok)continue;artUrl[id]=URL.createObjectURL(await r.blob());if(inLevels()&&realms[pick].id===id)showArt()}catch{}}})()}
+function artLoad(){if(artAsked)return;artAsked=true;(async()=>{for(let i of [pick,...realms.keys()]){let id=realms[i].id;if(artUrl[id])continue;try{let r=await fetchNew('art/'+id+'.jpg');if(!r.ok)continue;artUrl[id]=URL.createObjectURL(await r.blob());if(inLevels()&&realms[pick].id===id)showArt()}catch{}}})()}
 let artSide=0
 function showArt(){let id=realms[pick].id,u=artUrl[id]||thumbs[id];if(!u)return;let a=$('lvArt').children[artSide],b=$('lvArt').children[artSide^=1];b.className=artUrl[id]?'':'soft';b.style.backgroundImage='url('+u+')';b.classList.add('on');a.classList.remove('on')}
 // ---- choosing an arena: a picture and half a minute of its song; the place itself is built when you start
