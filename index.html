@@ -2535,7 +2535,7 @@ function fallSound(b){let q=fxAt({x:b.x,y:A.p.y,z:b.z},48);if(!fx('collapse',1.1
 function wreckSound(c){let q=fxAt(c.p,34);fx('wreck',1.1*q.k,{pan:q.pan,dull:Math.max(1100,q.dull)});if(q.d<30)duckV=Math.min(duckV,.35)}
 function landSound(peak){let v=clamp(.28+peak*.10,.28,.95);if(!fx('thud',v,{rate:1.05})){tone(107,34,.26,.56);tone(630,113,.35,.43,'noise');return}fx('slam',v*.45,{rate:1.35});if(peak>4)fx('crunch',v*.3,{delay:.02,rate:1.4})}
 // ---- music: one song for the menu, one for each arena. SONGS lists the ones that are in the game; the rest use the original theme.
-const SONGS=["amber", "menu", "neon"],themeSrc=score.getAttribute('src');let songOn='theme',songFade=1,songNext=null
+const SONGS=["amber", "carnival", "forge", "frost", "garden", "lantern", "lunar", "menu", "nave", "neon", "prism", "reef"],themeSrc=score.getAttribute('src');let songOn='theme',songFade=1,songNext=null
 const songUrl={};
 function songLoad(k){ // fetched whole, so it loops without waiting on the network
  if(k==='theme'||!k||songUrl[k]!==undefined)return;songUrl[k]=null
