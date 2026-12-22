@@ -2446,7 +2446,7 @@ c.wx+=(-.48*c.pitch-.35*c.wx)*dt;c.wz*=Math.exp(-.35*dt)
 c.lastFlight=c.flight;c.lastPeak=c.peak
 if(!c.k){landSound(c.peak);if(!demo){bestAir=Math.max(bestAir,c.flight);let air=c.flight>.7?Math.round(c.flight*4)*5:0;points+=air;if(air>=5&&c.flight>1.2&&worldTime>ringAt+2)announce(c.flight.toFixed(1)+' s in the air   +'+air)}}}
 c.air=airborne
-c.vy+=(up-dropG()*(airborne?airG(c.vy):1))*dt;c.p.y+=c.vy*dt
+c.vy+=(up-dropG()*(airborne?heavyG(c.vy):1))*dt;c.p.y+=c.vy*dt
 c.wx+=tx*dt/1.9;c.wz+=tz*dt/1.12
 c.pitch=clamp(c.pitch+c.wx*dt,-.85,.85);c.roll=clamp(c.roll+c.wz*dt,-.78,.78)
 if(gap<-.19){c.p.y+=(-.19-gap)*.65;c.vy=Math.max(c.vy,-1.3)}
@@ -3713,7 +3713,7 @@ G.units.length=G.builds.length=0;G.hash.clear();falling.length=pendingDrops.leng
  memory.realm=i;remember()
 }
 var AIRG=3 // how much harder a flying car falls than loose glass does
-const airG=vy=>{let g=realm.gravity<.7?2.2:AIRG;return vy>0?1+(g-1)*.45:g}
+const heavyG=vy=>{let g=realm.gravity<.7?2.2:AIRG;return vy>0?1+(g-1)*.45:g}
 const dropG=()=>9.81*(realm.gravity||1)
 const arenaLights=Array.from({length:2},()=>{let l=new T.PointLight(0xffdeaa,0,30,1.65);scene.add(l);return l})
 function animateProps(){
@@ -4309,7 +4309,7 @@ function netState(from,d){
 // A car driven elsewhere: carry on from its last report, and ease out whatever error builds up.
 function netMove(c,dt){
  let S=c.net;c.lit=c.firing;if(!S){pose(c);return}
- S.t+=dt;if(S.t<.5){S.a+=S.w*dt;S.x=clamp(S.x+(-Math.sin(S.a)*S.v+S.sx)*dt,-238,238);S.z=clamp(S.z+(-Math.cos(S.a)*S.v+S.sz)*dt,-238,238);if(S.air){S.vy-=dropG()*airG(S.vy)*dt;S.y+=S.vy*dt}}else{S.v*=Math.exp(-3*dt);S.w=0}
+ S.t+=dt;if(S.t<.5){S.a+=S.w*dt;S.x=clamp(S.x+(-Math.sin(S.a)*S.v+S.sx)*dt,-238,238);S.z=clamp(S.z+(-Math.cos(S.a)*S.v+S.sz)*dt,-238,238);if(S.air){S.vy-=dropG()*heavyG(S.vy)*dt;S.y+=S.vy*dt}}else{S.v*=Math.exp(-3*dt);S.w=0}
  let gx=ground(S.x,S.z);if(S.y<gx-.05||!S.air&&S.y<gx+.6)S.y=gx+(S.y-gx)*Math.exp(-6*dt)
  let dx=S.x-c.p.x,dy=S.y-c.p.y,dz=S.z-c.p.z,far=dx*dx+dy*dy+dz*dz>100,k=far?1:1-Math.exp(-11*dt);c.p.x+=dx*k;c.p.y+=dy*(far?1:1-Math.exp(-16*dt));c.p.z+=dz*k
  c.a+=Math.atan2(Math.sin(S.a-c.a),Math.cos(S.a-c.a))*(far?1:1-Math.exp(-13*dt));let q=1-Math.exp(-12*dt);c.pitch+=(S.pitch-c.pitch)*q;c.roll+=(S.roll-c.roll)*q
