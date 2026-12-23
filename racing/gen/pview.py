@@ -1,0 +1,8 @@
+import bpy,pickle,numpy as np,sys,math
+from mathutils import Vector as V,Matrix as M
+D=pickle.load(open('people.pkl','rb'));bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;x=0
+mt=bpy.data.materials.new('v');mt.use_nodes=True;n=mt.node_tree;a=n.nodes.new('ShaderNodeVertexColor');a.layer_name='c';n.links.new(a.outputs[0],n.nodes['Principled BSDF'].inputs[0]);n.nodes['Principled BSDF'].inputs['Roughness'].default_value=.8
+for i in range(10):
+    v,nn,ao,t,c=D['man%d'%i][0];m=bpy.data.meshes.new('m');m.from_pydata((v@np.array([[1,0,0],[0,0,1],[0,-1,0]])).tolist(),[],t.tolist());q=m.color_attributes.new('c','FLOAT_COLOR','POINT');q.data.foreach_set('color',np.c_[c*ao[:,None]*([.9,.3,.25] if i%3==0 else [.3,.5,.8] if i%3==1 else [.9,.85,.7]) if 0 else c*ao[:,None],np.ones(len(v))].astype(np.float32).ravel());m.polygons.foreach_set('use_smooth',[True]*len(t));m.materials.append(mt);o=bpy.data.objects.new('o',m);s.collection.objects.link(o);o.location=(i*.85-3.8,0,0);o.rotation_euler=(0,0,.35)
+w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.6,.65,.75,1);l=bpy.data.lights.new('l','SUN');l.energy=3;lo=bpy.data.objects.new('l',l);s.collection.objects.link(lo);lo.rotation_euler=(.8,0,.6)
+c=bpy.data.cameras.new('c');c.lens=50;co=bpy.data.objects.new('c',c);s.collection.objects.link(co);co.location=(0,-11,1.9);co.rotation_euler=(1.49,0,0);s.camera=co;s.render.engine='CYCLES';s.cycles.samples=16;s.render.resolution_x=1400;s.render.resolution_y=360;s.render.filepath='/tmp/ppl.png';bpy.ops.render.render(write_still=True)

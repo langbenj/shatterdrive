@@ -1,0 +1,40 @@
+// ================================================================ the last screen: the place slams in letter by letter over a waving chequered flag
+{let st=document.createElement('style');st.textContent=`
+.over #end{background:#060a18d9!important;overflow:hidden auto}#flag9{position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}.over #flag9{opacity:.62}.over #bars{display:none!important}
+#end:before{content:'';position:fixed;inset:0;z-index:1;background:radial-gradient(ellipse 62% 60% at 50% 50%,#050918f2 0,#050918d4 42%,#05091855 78%,#05091899 100%)}
+#end article{position:relative;z-index:2;animation:none!important;width:min(1180px,94vw)}#end #time{display:block;letter-spacing:.06em!important;animation:eUp .5s .05s both}
+#end #result{display:flex;justify-content:center;flex-wrap:wrap;column-gap:.24em;perspective:900px;font-size:clamp(72px,13.5vw,230px)!important;margin:.08em 0 .10em!important;text-shadow:none!important}
+#result .w{display:inline-flex}#result .l{display:inline-block;color:#fff;transform-origin:50% 80%;animation:eSlam .62s cubic-bezier(.16,1.25,.35,1) both;animation-delay:calc(.18s + var(--i)*.075s);text-shadow:.03em .045em 0 var(--ec),0 .06em .22em #000c}
+#result .sm{font-size:.46em;align-self:flex-end;padding-bottom:.10em}
+#end.podium #result .l{background:linear-gradient(172deg,#fff 22%,#ffe28a 52%,#ffad3b 88%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(.025em .04em 0 var(--ec)) drop-shadow(0 .05em .10em #000a)}
+#end.podium #result .l:after{content:none}#end.won #result{animation:eBeat 2.4s 1.7s ease-in-out infinite}
+@keyframes eSlam{0%{opacity:0;transform:translate3d(0,-.35em,320px) rotateX(-55deg) scale(2.5)}55%{opacity:1}72%{transform:translate3d(0,.03em,0) scale(.95,.90)}100%{opacity:1;transform:none}}
+@keyframes eUp{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:none}}@keyframes eBeat{0%,100%{transform:none}50%{transform:scale(1.022)}}
+#end #quip{font:800 italic clamp(22px,2.1vw,34px)/1.2 var(--d)!important;letter-spacing:0!important;color:#ffe6b0;margin:0 0 clamp(18px,3vh,34px);animation:eUp .5s calc(.35s + var(--n)*.075s) both}
+#end #summary{display:flex!important;justify-content:center;gap:clamp(26px,5vw,88px);margin:0 0 clamp(22px,4vh,46px);letter-spacing:0!important}#summary div{display:grid;gap:6px;animation:eUp .5s calc(.55s + var(--n)*.075s + var(--k)*.12s) both}#summary b{font:800 italic clamp(36px,4vw,66px)/.9 var(--d);letter-spacing:0;color:#fff;font-variant-numeric:tabular-nums}#summary span{font:800 italic clamp(17px,1.35vw,22px)/1 var(--d);color:#b9c8e6}#summary .pay b{color:#ffd25e;min-width:4.2ch}
+#end #newBest,#end #ledger,#end #ride,#end #endArena{display:none!important}
+#end nav{display:flex!important;gap:clamp(10px,1vw,16px)!important;align-items:stretch;animation:eUp .5s calc(1s + var(--n)*.075s) both}#end nav button{margin:0!important;padding:16px 28px!important;font:800 italic clamp(20px,1.6vw,26px)/1.05 var(--d)!important}#end nav #nextRace{font-size:clamp(28px,2.4vw,38px)!important;padding:16px 42px!important;display:grid;gap:4px;border-radius:12px}#end #nextRace small{font:800 italic clamp(16px,1.2vw,19px)/1 var(--d)!important;letter-spacing:0!important;color:inherit!important;opacity:.8}
+@media(max-width:620px){#end nav{display:grid!important;grid-template-columns:repeat(3,1fr)}#end nav #nextRace{grid-column:1/-1}#end nav button{padding:14px 6px!important}#end #summary{gap:18px}}
+@media(max-height:560px){#end #result{font-size:min(13vw,30vh)!important}#end #quip{font-size:18px!important;margin-bottom:8px}#end #summary{margin-bottom:10px}#summary b{font-size:28px}#summary span{font-size:14px}#end nav button{padding:9px 18px!important}#end nav #nextRace{padding:8px 26px!important;font-size:22px!important}#end #nextRace small{font-size:13px!important}}
+@media(prefers-reduced-motion:reduce){#end *,#end nav{animation:none!important}}`;document.head.append(st)
+ let c=document.createElement('canvas');c.id='flag9';c.setAttribute('aria-hidden','true');$('end').prepend(c)
+ let n=document.createElement('button');n.id='nextRace';let q=document.createElement('button');q.id='endQuit';q.textContent='Quit';let nav=$('end').querySelector('nav');nav.prepend(n);nav.append(q)
+ $('again').textContent='Race again';$('toGarage').textContent='Garage';n.onclick=()=>nextRace();q.onclick=()=>{endOff();openHome()};$('toGarage').onclick=()=>{endOff();openGarage()}
+}
+const EN={next:null,raf:0,t:0,was:0,win:0,win3:false,raced:new Set}
+const endOff=()=>{cancelAnimationFrame(EN.raf);EN.raf=0;BD.remove('over','cinema')}
+// round the circuits in order, skipping what you have already done; once all of them are done, any other one
+function pickNext(){EN.raced.add(realm.id);let i=TIDS.indexOf(realm.id),k;if(EN.raced.size<TIDS.length)for(let j=1;j<TIDS.length&&!k;j++){let q=TIDS[(i+j)%TIDS.length];if(!EN.raced.has(q))k=q}if(!k){let L=TIDS.filter(q=>q!==realm.id);k=L[Math.floor(rand()*L.length)]}EN.next=k;$('nextRace').innerHTML='Next race<small>'+TRK[k].name+'</small>'}
+function nextRace(){if(starting||!EN.next)return;endOff();openGarage();pick=realms.findIndex(r=>r.id===EN.next);startRace()}
+function endCard(p,q,win){let el=$('end'),w=p===1?['VICTORY']:[rNth(p).toUpperCase(),'OF',String(cars.length)],i=0;el.classList.toggle('won',p===1);el.classList.toggle('podium',p<=3);el.style.setProperty('--ec',p<=3?'#0a7c86':'#b0294c')
+ $('result').setAttribute('aria-label',w.join(' '));$('result').innerHTML=w.map((t,k)=>'<span class="w'+(k&&p>1?' sm':'')+'" aria-hidden=true>'+[...t].map(c=>'<span class=l style="--i:'+(i++)+'">'+c+'</span>').join('')+'</span>').join('');el.style.setProperty('--n',i)
+ $('summary').innerHTML='<div style="--k:0"><b>'+clock9(q.best)+'</b><span>Best lap</span></div><div style="--k:1"><b>'+mph(peakSpeed)+' mph</b><span>Top speed</span></div><div class=pay style="--k:2"><b>+'+pts(win)+'</b><span>Points</span></div>';EN.win=win;EN.first=p===1;EN.letters=i;pickNext()}
+function flagDraw(T){let c=$('flag9'),D=Math.min(1.5,devicePixelRatio||1),W=c.clientWidth*D|0,H=c.clientHeight*D|0;if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}let g=c.getContext('2d'),nx=W>H?20:10,ny=Math.max(6,Math.round(nx*H/W*1.12)),P=[],open=calm?1:1-Math.pow(1-Math.min(1,T/1.25),3),K=1+.9*Math.exp(-T*1.6);g.clearRect(0,0,W,H)
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){let s=i/nx,t=j/ny,f=s*7.4-T*3.1+t*1.25,a=H*.050*(.30+s)*K,y=(t*1.34-.17)*H+Math.sin(f)*a+Math.sin(f*.47-T*.9+2)*a*.8,x=(s*1.16*open-.06)*W+Math.cos(f)*W*.013-(1-t)*W*.02;P.push(x,y,Math.cos(f)*.62+Math.cos(f*.47-T*.9+2)*.38)}
+ let gold=EN.first;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=(j*(nx+1)+i)*3,b=a+3,d=a+(nx+1)*3,e=d+3,k=clamp(.52+.5*(P[a+2]+P[e+2])*.5,0,1);k=k*k*(3-2*k);let w=(i+j)&1,L=w?gold?[118+137*k,92+136*k,38+122*k]:[96+159*k,106+149*k,132+123*k]:[8+40*k,10+44*k,22+58*k];g.fillStyle=g.strokeStyle='rgb('+L.map(v=>v|0)+')';g.beginPath();g.moveTo(P[a],P[a+1]);g.lineTo(P[b],P[b+1]);g.lineTo(P[e],P[e+1]);g.lineTo(P[d],P[d+1]);g.closePath();g.fill();g.stroke()}}
+function flagTick(now){if(!has('over')){EN.raf=0;return}EN.raf=requestAnimationFrame(flagTick);EN.t+=Math.min(.05,(now-EN.was)/1000);EN.was=now;if(!calm||EN.t<.2)flagDraw(calm?2:EN.t)
+ // the pay counts up once it has arrived
+ let b=$('summary').querySelector('.pay b'),u=calm?1:clamp((EN.t-(.85+EN.letters*.075))/1.3,0,1),v=Math.round(EN.win*(1-Math.pow(1-u,3))/10)*10;if(b&&v!==EN.shown){EN.shown=v;b.textContent='+'+pts(u===1?EN.win:v);if(u<1&&now-(EN.tk||0)>55){EN.tk=now;tone(700+900*u,760+900*u,.05,.05,'triangle')}else if(u===1&&!calm)[880,1320].forEach((f,i)=>tone(f,f,.25,.12,'triangle',i*.07))}
+ while(!calm&&EN.hit<EN.letters&&EN.t>.18+.30+EN.hit*.075){EN.hit++;tone(150,46,.14,.20,'triangle');tone(1800,500,.05,.05,'noise')}}
+function showResult(){if(has('over'))return;finished=true;run=false;EN.t=0;EN.hit=0;EN.shown=-1;EN.was=performance.now();BD.add('over');focusOn($('nextRace'));driveAudio();cancelAnimationFrame(EN.raf);EN.raf=requestAnimationFrame(flagTick)}
+$('skip').onclick=()=>showResult()

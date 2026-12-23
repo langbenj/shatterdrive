@@ -1,0 +1,2 @@
+cd /home/claude/shatterdrive && rm -rf racetmp && mkdir -p racetmp && cp 2>/dev/null /home/claude/race/out/{index.html,canyon.js,strata.js,cliffs.js,racea.js,raceb.js,racec.js,raced.js,racee.js,racef.js,raceg.js,folk.js,nave.js,lantern.js,abbey.js,bamboo.js} racetmp/ ; git add -f racetmp
+T=$(git -c user.name=Claude -c user.email=noreply@anthropic.com stash create); git push -q -f origin $T:refs/heads/render-wip && echo $T; git rm -rq --cached racetmp; rm -rf racetmp; git status --short | head

@@ -1,0 +1,8 @@
+# A flowing ribbon through the bamboo: long sweeps, a few hairpins, small crests to fly off
+C=[(150,290,8,10,'gate'),(90,296,8,10,'gate'),(20,296,8,10,'gate'),(-60,290,8.5,10,'gate'),(-130,276,9,9.5,'grove'),(-190,240,10,9.5,'grove'),(-206,184,11.5,9.5,'grove'),(-176,136,13,9.5,'grove'),(-120,120,14,9.5,'grove'),
+(-76,88,15,9.5,'grove'),(-92,36,16,9.5,'grove'),(-150,20,17.5,9.5,'shrine'),(-214,34,19,9.5,'shrine'),(-272,10,20,9.5,'shrine'),(-292,-50,20.5,9.5,'shrine'),(-262,-106,20,9.5,'shrine'),(-200,-120,19,9.5,'shrine'),(-146,-88,17.5,9.5,'shrine'),(-90,-62,16,9.5,'stream'),(-34,-84,14.5,9.5,'stream'),(-22,-142,13,9.5,'stream'),(-62,-190,12,9.5,'stream'),(-80,-246,11.5,9.5,'stream'),
+(-40,-292,12,9.5,'deep'),(24,-300,13,9.5,'deep'),(74,-264,14.5,9.5,'deep'),(88,-204,16,9.5,'deep'),(130,-160,17.5,9.5,'deep'),(192,-166,18.5,9.5,'deep'),(248,-196,19,9.5,'deep'),(304,-172,18.5,9.5,'deep'),(320,-110,17,9.5,'terrace'),(284,-58,15.5,9.5,'terrace'),(222,-40,14,9.5,'terrace'),(160,-46,12.5,9.5,'terrace'),(102,-26,11.5,9.5,'terrace'),(84,34,11,9.5,'terrace'),(122,84,10.5,9.5,'terrace'),(184,88,10,9.5,'lanterns'),(246,76,9.5,9.5,'lanterns'),(300,104,9,9.5,'lanterns'),(312,166,8.5,9.5,'lanterns'),(280,226,8,9.8,'lanterns'),(218,272,8,10,'gate')]
+if __name__=='__main__':
+    import base,numpy as np
+    T=base.circuit(C);c=np.abs(T['cur']);print('len',T['n'],'min R %.0f'%(1/c.max()),'at',c.argmax());print('slope max %.2f'%np.abs(np.gradient(T['y'])).max(),base.crossings(T))
+    o,v=base.racing(T['x'],T['z'],T['tx'],T['tz'],T['w']);print('lap %.0f s'%(1/np.minimum(v,60)).sum(),'slowest %.0f'%v.min());base.plot(T,'/tmp/bam.png')

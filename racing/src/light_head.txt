@@ -1,0 +1,29 @@
+const RSU={}
+T.ShaderChunk.lights_fragment_begin='#ifdef RSUN\nvec2 rSun9=rSunAt((sI*vec4(-vViewPosition,1.)).xyz);\nvec3 rGb9=rGobo((sI*vec4(-vViewPosition,1.)).xyz);\n#endif\n'+T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef RSUN\ndirectLight.color*=rSun9.x*rSunK*rGb9;\n#endif\n')+`
+#ifdef RSUN
+#ifdef RE_Direct
+{vec3 w9=(sI*vec4(-vViewPosition,1.)).xyz,d9;vec3 c9=rLampAt(w9,d9);if(c9.r+c9.g+c9.b>.003){directLight.direction=normalize((viewMatrix*vec4(d9,0.)).xyz);directLight.color=c9;directLight.visible=true;RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);reflectedLight.indirectDiffuse+=c9*.16*BRDF_Lambert(material.diffuseColor);}}
+#endif
+#endif
+`
+const RSUN_GL=`
+#define RSUN 1
+uniform highp sampler2D rH;uniform sampler2D rN,rE,rF;uniform float rSunK,rLampK;
+uniform int rGK;
+vec3 rLampAt(vec3 p,out vec3 d){vec2 u=(p.xz+640.5)/1281.;vec3 e=textureLod(rE,u,0.).rgb;if(rGK==1&&p.x<-380.&&p.z<-120.)e=vec3(0.);vec2 q=textureLod(rF,u,0.).rg*2.008-1.008;d=vec3(q.x,sqrt(max(.02,1.-dot(q,q))),q.y);if(max(abs(p.x),abs(p.z))>639.)return vec3(0.);float up=p.y-texelFetch(rH,clamp(ivec2(p.xz+640.5),ivec2(0),ivec2(1280)),0).r;return e*e*24.*rLampK*mix(1.,.25,smoothstep(5.,22.,up));}
+uniform vec4 rGo[2];uniform vec3 rSD;
+// what the sun has to get through first: 1 stained glass, 2 a roof of leaves
+vec3 rGw(vec2 px,float b){vec3 e=(textureLod(rE,(px+vec2(.5)+b)/1281.,0.).rgb+textureLod(rE,(px+vec2(.5)-b)/1281.,0.).rgb+textureLod(rE,(px+vec2(.5+b,.5-b))/1281.,0.).rgb+textureLod(rE,(px+vec2(.5-b,.5+b))/1281.,0.).rgb)*.25;return e*e*3.4;}
+float rLf(vec2 p){return textureLod(rE,fract(p)*.0997+vec2(.0002),0.).a;}
+vec3 rGobo(vec3 p){if(rGK==0)return vec3(1.);vec3 d=rSD;
+ if(rGK==1){float fl=rGo[0].y,z0=rGo[0].z,z1=rGo[0].w;vec3 q=p-vec3(rGo[0].x,fl,0.);if(abs(q.x)>23.3||p.z<z0+1.4||p.z>z1-.6||q.y>(abs(q.x)<15.6?24.4:14.)||q.y<-6.)return vec3(1.);
+  float tz=(z0+.6-p.z)/min(d.z,-.01),tx=(15.5-q.x)/max(d.x,.01);
+  if(q.x<15.3){if(tz<tx){vec2 r=vec2(q.x+tz*d.x,q.y+tz*d.y-12.2);return length(r)<7.3?rGw(vec2(128.,384.)+r*vec2(1.,-1.)*17.2,min(3.,tz*.03)):vec3(0.);}
+   vec3 h=q+d*tx;float u=mod(z1-1.-h.z,10.)-5.;if(h.y>16.4)return abs(u)<2.4&&h.y<23.6?rGw(vec2(u+2.4,23.6-h.y)*vec2(26.6,26.6),min(3.,tx*.05)):vec3(0.);
+   float a=abs(u);if(a>3.7||h.y>6.5+sqrt(max(0.,54.8-(a+3.7)*(a+3.7))))return vec3(0.);tx+=7.5/max(d.x,.01);}else tx=(23.-q.x)/max(d.x,.01);
+  vec3 h=q+d*tx;float u=mod(z1-1.-h.z,10.)-5.,y=h.y-2.4;return abs(u)<1.8&&y>0.&&y<7.7?rGw(vec2(128.+(u+1.8)*26.6,(7.7-y)*26.6),min(3.,tx*.05)):vec3(0.);}
+ // leaves: two layers of gaps at different heights, so that spots of sun are soft further from what made them
+ float g=p.y+14.,a=1.;vec2 k=d.xz/max(d.y,.2);vec2 q1=p.xz-k*(p.y-(rGo[1].x+13.)),q2=p.xz-k*(p.y-(rGo[1].x+8.));
+ float n=rLf(q1*.0125)*.62+rLf(q1*.031+.37)*.38,m=rLf(q2*.021+.61);n=n*.72+m*.28;float hole=smoothstep(rGo[1].y,rGo[1].y+rGo[1].z,n);return vec3(1.05,1.0,.86)*(.05+1.9*hole);}
+vec2 rSunAt(vec3 p){vec2 u=(p.xz+640.5)/1281.;vec2 s=textureLod(rN,u,0.).ba;float up=p.y-texelFetch(rH,clamp(ivec2(p.xz+640.5),ivec2(0),ivec2(1280)),0).r;if(max(abs(p.x),abs(p.z))>638.)return vec2(.9,1.);return vec2(mix(s.x,1.,smoothstep(3.,34.,up)),mix(s.y,1.,smoothstep(4.,30.,up)));}
+`
