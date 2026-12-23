@@ -4,7 +4,13 @@ if(!F.on){F.on=true
  const nil=()=>{};tick=nil;finish=nil;watchPace=nil;remember=nil;hud=nil;radar=nil;tags=nil;pop=nil;announce=nil;resize=nil;tutCam=nil;mixSound=nil;driveAudio=nil;stepArrow=()=>{aimArrow.visible=false};stepSign=nil
  const fb=flushBends;flushBends=()=>{let c=F.camNow;if(c){cam.position.set(c[0],c[1],c[2]);cam.up.set(Math.sin(c[7]||0),Math.cos(c[7]||0),0);cam.lookAt(c[3],c[4],c[5]);cam.up.set(0,1,0);cam.fov=c[6]||45;cam.aspect=16/9;cam.near=.08;cam.updateProjectionMatrix()}fb()}
  const al=aimLights;aimLights=c=>{al(c);if(F.dark)for(let l of c.lamps){l.glow.visible=l.beam.visible=false;for(let o of l.lenses)o.material=darkLens}}
- const dv0=develop;develop=()=>{let k=frameDt;frameDt=1/60;dv0();frameDt=k}
+ const dv0=develop;develop=()=>{let k=frameDt;frameDt=1/60;cars.forEach((c,i)=>{if(c.g.visible)F.mates[i].copy(c.g.matrixWorld).invert();else F.mates[i].makeTranslation(1e5,0,0)});dv0();frameDt=k}
+ const il=illuminate;illuminate=()=>{il();for(let c of cars)c.shield.visible=false;accent1.intensity=0}
+ const tp=topple;topple=(b,m)=>{if(!F.firm)tp(b,m)}
+ // keep every car sharp in the motion blur
+ let fs=print9.fragmentShader,a0=fs.indexOf('vec3 b=(car*w).xyz;'),a1=fs.indexOf('vel*=1.-own;');F.shader=[a0>0,a1>a0]
+ F.mates=cars.map(()=>new T.Matrix4);print9.uniforms.mates={value:F.mates}
+ print9.fragmentShader=fs.slice(0,a0)+'float own=0.;for(int i=0;i<9;i++){vec3 b=(mates[i]*w).xyz;own=max(own,(1.-smoothstep(1.2,1.5,abs(b.x)))*(1.-smoothstep(2.5,2.9,abs(b.z)))*(1.-smoothstep(1.6,2.4,abs(b.y-.7))));}'+fs.slice(a1);print9.fragmentShader=print9.fragmentShader.replace('uniform mat4 iv,pv,car;','uniform mat4 iv,pv,car;uniform mat4 mates[9];');print9.needsUpdate=true
  F.or=Math.random}
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 F.size=(w,h)=>{sharp=1;ren.setPixelRatio(1);ren.setSize(w,h,false);cam.aspect=w/h}
@@ -23,7 +29,7 @@ Object.assign(F,{S,put,go,orb,orbA,sm,L,fw,rng})
 F.load=async id=>{let i=realms.findIndex(r=>r.id===id);if(realm.id!==id||!F.ready){loadRealm(i);reset();await arenaReady();F.ready=true}F.quality()}
 // draw one shot. each(frame) is called after every drawn picture
 F.play=async(s,each,only)=>{
- await F.load(s.r);Math.random=rng(s.seed||77);if(s.hero!==undefined)wear(s.hero);F.dark=false;F.camNow=null
+ await F.load(s.r);Math.random=rng(s.seed||77);if(s.hero!==undefined)wear(s.hero);F.dark=false;F.firm=!!s.firm;F.camNow=null
  stage(0);garage=false;BD.remove('garage','home','levels','plan','betting','building');for(let c of cars){c.left=0;c.g.visible=c.shade.visible=false;dress(c,0)}A.left=1
  let X=F.X={hit:0};tut={i:9,t:0,s:{drive(c,dt){s.drive?.(c,dt,X)}}};s.go(X);demo='tutor';run=true;ended=false;elapsedTest=0;lookYaw=lookLift=0
  let N=Math.round(s.d*F.fps),T=0;const adv=dt=>{let n=Math.max(1,Math.ceil(dt*120-1e-6));for(let i=0;i<n;i++){X.t=T;s.step?.(T,X,dt/n);update(dt/n);T+=dt/n;tut.t=T;if(!X.hit&&cooldowns.size)X.hit=T}}
