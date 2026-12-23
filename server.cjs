@@ -4,7 +4,7 @@
    Settings (environment variables): PORT (8080), MAX_GAMES (how many games may run at once, 30), MAX_PLAYERS (all connections, 500), GAME (path of the game file) */
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib'),os=require('os')
 const {checkName,cleanChat}=require('./name-filter.cjs')
-const PORT=+process.env.PORT||8080,MAXROOMS=+process.env.MAX_GAMES||30,MAXALL=+process.env.MAX_PLAYERS||500,GAME=process.env.GAME||path.join(__dirname,'index.html'),VERSION=2,SEATS=12,FEWEST=4
+const PORT=+process.env.PORT||8080,MAXROOMS=+process.env.MAX_GAMES||30,MAXALL=+process.env.MAX_PLAYERS||500,GAME=process.env.GAME||path.join(__dirname,'index.html'),VERSION=2,SEATS=10,FEWEST=4
 // ---- the page
 let page=null,packed=null,tag=''
 function load(){page=fs.readFileSync(GAME);packed=zlib.gzipSync(page,{level:6});tag='"'+crypto.createHash('sha1').update(page).digest('hex').slice(0,16)+'"'}

@@ -25,7 +25,7 @@ FILES
   index.html is the game. The ground folder holds the ground and wall surfaces; keep it beside index.html.
 
 GOOD TO KNOW
-  Up to 12 cars per game. The host picks 4 to 12, and whether bots fill the empty seats.
+  Up to 10 cars per game. The host picks 4 to 10, and whether bots fill the empty seats.
   Nothing is saved. A game disappears when the last person leaves it.
   Names and chat are checked in the page and again on the server.
   Each player's own computer works out their car, so a determined cheater could tamper with theirs.
