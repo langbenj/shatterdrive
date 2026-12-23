@@ -4563,13 +4563,15 @@ const hooks={hi:n=>{memory.player=n;remember();O.busy=false;O.err='';O.view='lis
   for(let p of fresh)if(p.id!==net.me){campLine(p.name+' joined');if(!net.live)tone(520,780,.12,.12,'triangle')}
   if(net.live){netRoles();if(net.playing||gone.length)nameRivals()}if(h0!==netHost()?.id&&isHost()&&camp.on)campLine('You are the host now');campShow()},
  room:r=>{if(net){net.room=r;campShow()}},msg:netMsg,state:netState,chat:sayHeard,hush:()=>campLine('Slow down a little'),closed:()=>{link=null;let in_=!!net;netDrop();O.view=O.view==='name'?'name':'off';O.on=true;netSay(in_?'The connection to the server was lost. Any bets you had on were returned.':'The server closed the connection.')}}
+// OpenGame serves only the files of the game, so there the matches run on the Shatterdrive server.
+const HOSTED=()=>/(^|\.)(opengamesandbox\.com|opengame\.gg)$/.test(location.hostname)?'wss://shatterdrive-real-production.up.railway.app/ws':null
 const inClaude=()=>!!(window.claude&&typeof window.claude.use==='function'),wsAddress=a=>{a=String(a||'').trim();if(!a)return null;if(!/^[a-z]+:\/\//i.test(a))a=(/^(localhost|[\d.]+)(:|\/|$)/i.test(a)?'ws://':'wss://')+a;try{let u=new URL(a);u.protocol=/^(wss|https):$/.test(u.protocol)?'wss:':'ws:';if(u.pathname==='/')u.pathname='/ws';return u.href}catch{return null}}
 async function goOnline(addr){
  O.on=true;O.err='';if(link&&!link.dead){O.view='list';if(!net)link.list();return showOnline()}
  let last=addr||memory.server;O.busy=true;O.view='wait';showOnline()
  try{let L=null
   if(!addr&&inClaude()){let r=await Promise.race([window.claude.use('room'),new Promise(q=>setTimeout(q,15000,null))]);if(r)L=new RoomLink(r)}
-  if(!L){let url=wsAddress(addr)||(/^https?:$/.test(location.protocol)&&!inClaude()?location.origin.replace(/^http/,'ws')+'/ws':wsAddress(last));if(!url)throw 0;L=new WsLink(url)}
+  if(!L){let url=wsAddress(addr)||HOSTED()||(/^https?:$/.test(location.protocol)&&!inClaude()?location.origin.replace(/^http/,'ws')+'/ws':wsAddress(last));if(!url)throw 0;L=new WsLink(url)}
   await L.connect();link=L;L.on=hooks;if(addr){memory.server=addr;remember()}O.busy=false;O.view='name';showOnline()
  }catch(e){link=null;O.view='off';netSay(addr?'No game server answered at that address.':inClaude()?'Online play isn\'t available to you on this page. You need to be signed in to Claude, and the owner has to invite you to it.':'Enter the address of a Shatterdrive server to play online.')}}
 function closeOnline(){O.on=false;$('online').hidden=true}
