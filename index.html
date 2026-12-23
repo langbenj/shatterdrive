@@ -347,6 +347,7 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 #camp .link,#online .link{background:none!important;box-shadow:none!important;backdrop-filter:none!important}#camp .link:before,#camp .link:after,#online .link:before,#online .link:after{display:none!important;content:none!important}
 *{scrollbar-width:thin;scrollbar-color:#5f7fc0a0 transparent}
 @media(max-width:1090px){#tips{display:none!important}}
+#campFade{position:fixed;inset:0;z-index:19;background:#04060f;display:grid;place-items:center;font:800 italic clamp(30px,4.4vw,60px)/1 var(--d);color:#ffdc67;opacity:0;pointer-events:none;transition:opacity .34s}#campFade.on{opacity:1}@media(max-width:900px){#campFade{place-items:start center;padding-top:26dvh}}
 </style>
 <div id=veil><span>SHATTER<em>DRIVE</em></span><small id=veilNote>CUTTING THE GLASS</small><div class=lBar role=progressbar aria-label="Loading"><i></i></div></div>
 <script>try{if(!document.createElement('canvas').getContext('webgl2')){let n=document.getElementById('veilNote');n.textContent='This game needs 3D graphics (WebGL 2), and this browser has it turned off. Try Chrome, Edge or Firefox on a computer, and check that hardware acceleration is on in its settings.';n.style.cssText='max-width:34ch;margin-top:14px;font:16px/1.5 Arial;letter-spacing:0;text-transform:none;text-align:center'}}catch{}</script>
@@ -369,7 +370,7 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 <div id=bars></div><div id=state></div><div id=skipBox><button id=skip>Skip</button></div>
 <div id=end role=dialog aria-label="Round result"><article><small id=time></small><h1 id=result>GAME OVER</h1><p id=summary></p><div id=standings hidden></div><div id=ledger></div><small id=newBest></small><nav><button id=again>Race again</button><button id=ride hidden></button><button id=endArena>Choose arena</button><button id=toGarage>Garage</button></nav></article></div>
 <canvas id=radar width=300 height=300></canvas><div id=notice></div>
-<div id=bubs aria-live=polite></div><div id=camp data-tab=who hidden><div id=cTop></div><div id=cWho></div><div id=cSet></div><div id=cCar></div><div id=cTalk><div id=cLog role=log aria-label="Chat"></div><div class=say9><input id=cSay maxlength=120 autocomplete=off placeholder="Say something" aria-label="Say something"><button data-a=say>Send</button></div></div><div id=cGo></div><div id=cTabs role=group aria-label="Show"></div></div><div id=sayFeed></div><div id=sayBar class=say9 hidden><input id=rSay maxlength=120 autocomplete=off placeholder="Say something" aria-label="Say something"><button id=rSend>Send</button></div><button id=tSay aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden=true><path fill="#fff" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button><div id=online hidden></div>
+<div id=bubs aria-live=polite></div><div id=campFade aria-live=polite></div><div id=camp data-tab=who hidden><div id=cTop></div><div id=cWho></div><div id=cSet></div><div id=cCar></div><div id=cTalk><div id=cLog role=log aria-label="Chat"></div><div class=say9><input id=cSay maxlength=120 autocomplete=off placeholder="Say something" aria-label="Say something"><button data-a=say>Send</button></div></div><div id=cGo></div><div id=cTabs role=group aria-label="Show"></div></div><div id=sayFeed></div><div id=sayBar class=say9 hidden><input id=rSay maxlength=120 autocomplete=off placeholder="Say something" aria-label="Say something"><button id=rSend>Send</button></div><button id=tSay aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden=true><path fill="#fff" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button><div id=online hidden></div>
 <div id=trophies role=dialog aria-modal=true aria-label="Achievements" hidden><div id=trBg></div><div id=trTop><button id=trDone>‹ Back</button><div><h2>Achievements</h2><p id=trCount></p></div><span></span></div><button id=trPrev aria-label="Previous arena">‹</button><div id=trRing tabindex=0 role=group aria-label="Arenas"></div><button id=trNext aria-label="Next arena">›</button><div id=trDots></div></div>
 <div id=toast role=status></div><div id=osk role=dialog aria-label="Keyboard" hidden></div><div id=padhint aria-hidden=true hidden></div>
 <div id=panel role=dialog aria-modal=true aria-label="Settings" hidden><div id=pTop><button id=panelDone>‹ Back</button><h2>Settings</h2></div>
@@ -4659,7 +4660,17 @@ function campOn(){
  lineup(net.peers.slice(0,1).map(p=>p.car));reset();garage=true;BD.add('camp');$('camp').hidden=false;camp.g=camp.g||campBuild();camp.y=ground(camp.x,camp.z);camp.g.position.set(camp.x,camp.y-.02,camp.z);camp.g.visible=true;campNight(true);shownLift=.20;shownAngle=.5;$('camp').dataset.tab=$('camp').dataset.tab||'who';mixSound();driveAudio();campShow()}
 function campOff(){if(!camp.on)return;camp.on=false;garage=false;BD.remove('camp');$('camp').hidden=true;camp.g.visible=false;campNight(false);camp.at.clear();sayClear()}
 function toCamp(){if(!net)return;net.phase='wait';link?.driving(false);campOn();campLine(net.room.phase==='race'?'The round is still going':'Back at the fire')}
-function campShow(){if(!net||!camp.on){showOnline();return}campCars();showOnline()}
+function campShow(){if(!net||!camp.on){showOnline();return}campCars();showOnline();campArena()}
+// The host picks an arena and the fire moves there: same spot, same cars, same view, new ground under them.
+// Quick changes of mind are fine. Whatever is picked when the curtain is down is what gets built.
+const campPick=()=>net&&camp.on&&net.room.realm>=0&&realms[net.room.realm]!==realm?net.room.realm:-1
+async function campArena(){
+ if(camp.busy||campPick()<0)return;camp.busy=true;let F=$('campFade'),was=memory.realm
+ try{while(campPick()>=0){
+  F.textContent=realms[campPick()].name;F.classList.add('on');await pause9(380);let i=campPick();if(i<0)break;F.textContent=realms[i].name;await pause9(40);if(!camp.on)break
+  campNight(false);loadRealm(i);memory.realm=was;remember();campSit();await arenaReady(9000)}}
+ catch(e){console.warn('camp',e.message)}finally{camp.busy=false;F.classList.remove('on')}}
+function campSit(){camp.y=ground(camp.x,camp.z);camp.g.position.set(camp.x,camp.y-.02,camp.z);for(let c of camp.at.values())freshen(c,c.p.x,c.p.z,c.a);campNight(true)}
 // The people at the fire, you first. A car is only rebuilt when somebody comes, goes or changes it.
 function campCars(){
  let L=net.peers.filter(p=>!p.in||p.id===net.me);L=[...L.filter(p=>p.id===net.me),...L.filter(p=>p.id!==net.me)].slice(0,MOST);if(!L.length)return
