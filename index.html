@@ -1775,7 +1775,7 @@ function resetShell(c){for(let w of c.windows){w.gone=false;w.wear=0;w.sheet.vis
  c.wreck=c.burst=false;c.press=0;c.emit=[0,0,0,0];c.rim.rotation.z=0;for(let o of c.skids)o.visible=false;c.bearings=[0,0,0,0];c.slide=V();c.yaw=c.missing=0
  for(let w of c.wheels){w.visible=true;w.rotation.set(0,0,0)}
  for(let p of c.panes){p.off=false;p.gone=false;p.line=null}
- dropWork(c);c.toShed=[];for(let e of c.edges)e[4]=false
+ dropWork(c);clearWeb(c);c.toShed=[];for(let e of c.edges)e[4]=false
  reshape(c)
 }
 function crush(c,at,f,normal){
@@ -2122,7 +2122,7 @@ function settle(d){
 }
 const settledCount=()=>heaps.art.items.length+heaps.clear.items.length
 function sweep(){
- chipClear();sparkClear();cuts.length=0
+ chipClear();sparkClear();cuts.length=sprays.length=0
  while(debris.length)drop(0)
  for(let h of Object.values(heaps)){h.items.length=0;h.head=h.top=0;h.geo.setDrawRange(0,0)}
  litter.fill(0)
@@ -2134,7 +2134,7 @@ function trim(){
  while(debris.length>AIRBORNE)drop(debris.length-1)
 }
 function partitions(p,force,at){
- let count=p.clear?32:force<8||!at||p.mid.distanceTo(at)>.16+rand()*.24||rand()<.28?1:Math.min(7,Math.max(2,Math.ceil(Math.sqrt(p.tris.length)*1.2)))
+ let count=p.clear?18:force<8||!at||p.mid.distanceTo(at)>.16+rand()*.24||rand()<.28?1:Math.min(7,Math.max(2,Math.ceil(Math.sqrt(p.tris.length)*1.2)))
  if(count===1)return [p.tris]
  let sites=[],weights=[],total=0
  for(let [a,b,c] of p.tris){total+=b.clone().sub(a).cross(c.clone().sub(a)).length();weights.push(total)}
@@ -2278,8 +2278,7 @@ function hurt(c,hit,f,normal){
   if(p.gone)continue
   let core=.15+.016*f,edge=.23+.034*f,go=d<core||d<edge&&rand()<1-.75*(d-core)/(edge-core)
   if((f<3.2||!go||c.left<70)&&!p.line){
-   p.line=new T.Line(new T.BufferGeometry().setFromPoints([p.q[0],p.mid,p.q[1]]),lineMat)
-   p.line.renderOrder=7;c.g.add(p.line);cracks.push(p.line)
+   p.line=crackLine(c,[p.q[0],p.mid,p.q[1]]);cracks.push(p.line)
   }else if(go&&c.left>=70&&(f>=3.2||!chipped)){breakPane(c,p,f,at);chipped++}
  }
  if(!chipped&&f>1.1&&f<4.8){
@@ -4337,7 +4336,7 @@ function makeBody(skin){
  let c=build(skin);c.exZ=pipeEnd(c);headlamps(c);exhaust(c);shieldUp(c);c.lastTreads=[null,null];if(kitPacks)fitKit(c)
  for(let m of c.metal)m.o.castShadow=true;for(let w of c.wheels)for(let m of w.children)m.castShadow=true
  c.tree=null;c.region=undefined;c.left=c.panes.length;c.livery=undefined;return snapBody(c)}
-function putBody(o,b){if(kitPacks&&!b.kit)fitKit(b);Object.assign(o,b);bodyShow(o,true);dropWork(o);o.metalRevision=-1}
+function putBody(o,b){if(!('web' in b))b.web=null;if(kitPacks&&!b.kit)fitKit(b);Object.assign(o,b);bodyShow(o,true);dropWork(o);o.metalRevision=-1}
 function trimBodies(){let have=b=>cars.concat(garageBodies).filter(q=>q.skin===b.skin).length,room=9+(PHONE?1:7)
  for(let i=0;i<garageBodies.length&&cars.length+garageBodies.length>room;)if(have(garageBodies[i])>1){let b=garageBodies.splice(i,1)[0];for(let g of new Set([b.body.geometry,b.bars.geometry,b.pipes?.geometry,b.kit?.near.geometry,b.kit?.far.geometry,...b.trim.map(o=>o.geometry)]))g?.dispose()}else i++}
 function lineup(want){
@@ -5628,10 +5627,11 @@ function chipPut(x,y,z,vx,vy,vz,r,g,b,size,late=0){
 function stepChips(){let g=chipMesh.geometry;chipU.now.value=worldTime;chipMesh.visible=chipTop>0;g.instanceCount=chipTop;for(let k in g.at){let a=g.at[k];if(a.lo===undefined)continue;a.clearUpdateRanges?.();a.addUpdateRange(a.lo*a.itemSize,(a.hi-a.lo+1)*a.itemSize);a.needsUpdate=true;a.lo=a.hi=undefined;a.last=-1}}
 function chipClear(){chipHead=chipTop=0;chipMesh.visible=false}
 const chQ=new T.Vector3,chD=new T.Vector3,chN=new T.Vector3
-function spray(c,p,f,at,mul=1){ // chips from one pane of a car
+function spray(c,p,f,at,mul=1){if(c.p.distanceToSquared(cam.position)<16900&&sprays.length<500)sprays.push([{g:c.g,p:c.p,a:c.a,v:c.v,vy:c.vy,slide:c.slide.clone()},p,f,at&&at.clone(),mul,worldTime])}
+function sprayPane(c,p,f,at,mul){ // chips from one pane of a car
  let n=Math.round(clamp(2+f*.26,3,9)*(p.clear?5:1)*mul*chipShare()),L=p.tris;if(!L.length||c.p.distanceToSquared(cam.position)>130*130)return;let fw=forward(c)
  for(let i=0;i<n;i++){let t=L[Math.floor(Math.random()*L.length)],u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}
-  chQ.copy(t[0]).multiplyScalar(1-u-v).addScaledVector(t[1],u).addScaledVector(t[2],v);chD.copy(chQ).sub(at||chN.set(0,.6,0));chD.y=Math.abs(chD.y)*.5+.12;chD.normalize().applyQuaternion(c.g.quaternion);c.g.localToWorld(chQ)
+  chQ.copy(t[0]).multiplyScalar(1-u-v).addScaledVector(t[1],u).addScaledVector(t[2],v);chD.copy(chQ).sub(at||chN.set(0,.6,0));chD.y=Math.abs(chD.y)*.5+.12;chD.normalize().applyQuaternion(c.g.quaternion);chQ.applyMatrix4(c.g.matrixWorld)
   let s=Math.min(f,30)*(.05+.34*Math.random()*Math.random()),j=1.2+f*.09,k=.25+.45*Math.random(),z=.014+.055*Math.random()**2.2,w=p.clear?null:p.color,e=.75+.5*Math.random()
   chipPut(chQ.x,chQ.y,chQ.z,chD.x*s+(Math.random()-.5)*j+(fw.x*c.v+c.slide.x)*k,Math.min(9,chD.y*s+.6+Math.random()*(1.6+f*.11)+(c.vy||0)*.4),chD.z*s+(Math.random()-.5)*j+(fw.z*c.v+c.slide.z)*k,w?w.r*e:.72,w?w.g*e:.90,w?w.b*e:.93,z,Math.random()*.03)}}
 const chipShare=()=>chipMax<1000?.22:chipMax<2000?.45:chipMax<8000?.75:1
@@ -5924,8 +5924,18 @@ function bodyTouch(c,p){let a=c.body.geometry.attributes.position;if(!a.whole)to
 function bodyWhole(c){for(let k of ['position','normal']){let a=c.body.geometry.attributes[k];a.clearUpdateRanges();a.whole=true;a.onUploadCallback=wholeUp;a.needsUpdate=true}}
 function wholeUp(){this.whole=false}
 // Broken glass leaves the car at once; cutting it into pieces is shared out over the next few pictures.
-const cuts=[]
-function flushCuts(ms){let end=performance.now()+ms;while(cuts.length){let [c,p,f,at,w]=cuts.shift();if(worldTime-w<.3)cutPane(c,p,f,at);if(performance.now()>end)break}trim()}
+const cuts=[],sprays=[]
+const sprayNow=(...a)=>sprayPane(...a)
+function flushSprays(ms){let end=performance.now()+ms;while(sprays.length){let q=sprays.shift();if(worldTime-q[5]<.2)sprayNow(q[0],q[1],q[2],q[3],q[4]);if(performance.now()>end)break}}
+// All the cracked panes of one car are one drawing, however many there are.
+const WEB=1600
+function crackLine(c,pts){
+ let w=c.web;if(!w){let g=new T.BufferGeometry,a=new T.BufferAttribute(new Float32Array(WEB*12),3).setUsage(T.DynamicDrawUsage);g.setAttribute('position',a);g.setDrawRange(0,0);let o=new T.LineSegments(g,lineMat);o.frustumCulled=false;o.renderOrder=7;c.g.add(o);w=c.web={o,a,n:0}}
+ let i=w.n<WEB?w.n++:-1,at=i*12,on=true,P=null,put=()=>{if(i<0)return;let A=w.a.array;if(on&&P){let [a,m,b]=P;A[at]=a.x;A[at+1]=a.y;A[at+2]=a.z;A[at+3]=A[at+6]=m.x;A[at+4]=A[at+7]=m.y;A[at+5]=A[at+8]=m.z;A[at+9]=b.x;A[at+10]=b.y;A[at+11]=b.z}else A.fill(0,at,at+12);touchRange(w.a,at,12)}
+ let l={get visible(){return on},set visible(v){if(v!==on){on=v;put()}},geometry:{setFromPoints(p){P=p;put();return this},dispose(){}},removeFromParent(){if(on){on=false;put()}}}
+ w.o.geometry.setDrawRange(0,w.n*4);l.geometry.setFromPoints(pts);return l}
+function clearWeb(c){if(c.web){c.web.n=0;c.web.a.array.fill(0);c.web.a.clearUpdateRanges();c.web.a.needsUpdate=true;c.web.o.geometry.setDrawRange(0,0)}}
+function flushCuts(ms){flushSprays(ms*.6);let end=performance.now()+ms;while(cuts.length){let [c,p,f,at,w]=cuts.shift();if(worldTime-w<.3)cutPane(c,p,f,at);if(performance.now()>end)break}trim()}
 function flyMat(m){
  let v=m.vertexShader.replace('attribute vec4 lens;','').replace(/\blens\b/g,'vec4(0.)').replace(/\bmodelMatrix\b/g,'MM');v=v.replace('void main(){','void main(){int s9=int(sid+.5);vec4 a9=texelFetch(fly,ivec2(0,s9),0),b9=texelFetch(fly,ivec2(1,s9),0),c9=texelFetch(fly,ivec2(2,s9),0);mat4 MM=transpose(mat4(a9,b9,c9,vec4(0.,0.,0.,1.)));')
  m.vertexShader='attribute float sid;uniform highp sampler2D fly;\n'+v;return m}
