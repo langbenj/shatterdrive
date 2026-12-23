@@ -3071,7 +3071,7 @@ function stepFalling(dt){
 }
 // What is left of a gutted building comes down from the top.
 function topple(b,mine){
- if(b.gone)return;b.gone=true;if(net&&net.playing&&net.actor&&!net.actor.remote)link.x('drop',{i:G.builds.indexOf(b)})
+ if(b.gone)return;b.gone=true;b.fellAt=worldTime;if(net&&net.playing&&net.actor&&!net.actor.remote)link.x('drop',{i:G.builds.indexOf(b)})
  let left=b.units.filter(u=>!u.dead&&(b.brittle||!keepsStanding(b,u))).sort((p,q)=>p.mid.y-q.mid.y);pendingDrops.push({b,left,t:0,rate:left.length/(b.brittle?.01:1.1)})
  let d=Math.hypot(b.x-A.p.x,b.z-A.p.z)
  if(!b.brittle){razed+=mine?1:0;if(d<130){fallSound(b);if(d<60)shake=Math.max(shake,.12)}
@@ -3086,7 +3086,7 @@ function stepDrops(dt){
 }
 const hitCell=[],carHit=V()
 function smash(dt){
- stepRipples(dt);stepDrops(dt);stepFalling(dt);stepRuins(dt)
+ stepRipples(dt);stepDrops(dt);stepFalling(dt);stepCrumble(dt);stepRuins(dt)
  if(smashUntil&&worldTime>smashUntil){smashUntil=0;smashRun=0;smashPts=0}
  for(let c of cars){
   if(!c.left)continue;if(net)net.actor=c
@@ -3107,7 +3107,7 @@ function smash(dt){
      break
     }
     if(u.glass){burst(u,vx,.6,vz,Math.round(clamp(sp*.62,5,16)),carHit);if(!c.k){b.mine++;smashScore(15)}c.charge=Math.min(1,c.charge+(c.k?.006:.012));chime(u.mid,1);if(sp>9)spread(u,c,sp,vx,vz,2)}
-    else{u.col?strikePost(c,u,vx,vz,sp):fell(u,vx,vz);beamSound(u.mid);if(!c.k)b.mine++}
+    else{u.col?strikePost(c,u,vx,vz,sp):fell(u,vx,vz);if(b.gone&&worldTime-(b.fellAt||0)>2)ruinFalls(b,u.mid,!c.remote);beamSound(u.mid);if(!c.k)b.mine++}
     if(!c.firing&&(u.glass||!u.col))c.v*=u.glass?.992:.985
     if(!b.gone&&b.down>b.units.length*(b.units.length>240?.075:.16))topple(b,b.mine>b.down*.4)
    }
@@ -4464,7 +4464,7 @@ function netMsg(k,d,from){if(net&&net.phase==='late'&&!net.live&&['hurt','drop',
   if(!c.wreck){c.stress=st;c.firing=fire;if(c.net)c.net.stress=Math.min(st,.999)}if(!mine)punch(hit,f*.8,false);trim()
   if(mine&&loss>0){combo=worldTime<chainUntil?Math.min(5,combo+1):1;chainUntil=worldTime+4;points+=Math.ceil(loss*100)*2*combo;let g=A.left?earn(A,loss,1):0;if(c.wreck){let win=1000+250*kills;kills++;points+=win;koPoints+=win;pop('+'+win.toLocaleString(),'KNOCKOUT'+(kills>1?'  ×'+kills:'')+'   ·   '+nameOf(c).toUpperCase(),'#ffb14a')}}
   if(c.wreck){onFeed(foe,c,'was wrecked');netKO(c,foe)}return}
- if(k==='drop'){let b=G.builds[whole(d.i,0,99999,-1)];if(b&&!b.gone&&!b.brittle)topple(b,false);return}
+ if(k==='drop'){let b=G.builds[whole(d.i,0,99999,-1)];if(b&&!b.brittle){if(!b.gone)topple(b,false);else if(d.f)ruinFalls(b,V(clamp(+d.x||0,-240,240),0,clamp(+d.z||0,-240,240)),false)}return}
  if(k==='prop'){let b=G.builds[whole(d.i,0,99999,-1)],h=unvec(d.h,100);if(b&&b.item&&!b.gone&&h&&[d.x,d.z].every(Number.isFinite)){b.hitAt=0;net.apply=true;shatterProp(b,clamp(d.x/10,-50,50),clamp(d.z/10,-50,50),h);net.apply=false}}}
 // ---- rounds
 const saneCars=L=>(Array.isArray(L)?L:[]).slice(0,MOST).map(e=>[whole(e?.[0],0,8,0),whole(e?.[1],0,6,0),typeof e?.[2]==='string'?e[2].slice(0,64):0])
@@ -6057,7 +6057,7 @@ const rubGeo=(()=>{ // a torn length of beam, one unit long and one in radius
  let g=new T.BufferGeometry;for(let [k,d] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(d),3));return g})()
 const rubMesh=new T.InstancedMesh(rubGeo,new T.MeshStandardMaterial({vertexColors:true}),RUB);rubMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);rubMesh.setColorAt(0,new T.Color(1,1,1));rubMesh.frustumCulled=false;rubMesh.castShadow=rubMesh.receiveShadow=true;rubMesh.count=0;rubMesh.visible=false;scene.add(rubMesh)
 const rubM=new T.Matrix4,rubS=V(),rubQ=new T.Quaternion,rubA=V(),rubB=V(),rubC=V(),UP9=V(0,1,0)
-function clearRubble(){ruins.length=rubble.length=rubFree.length=0;rubTop=0;rubMesh.count=0;rubMesh.visible=false}
+function clearRubble(){crumble.length=0;ruins.length=rubble.length=rubFree.length=0;rubTop=0;rubMesh.count=0;rubMesh.visible=false}
 function rubDrop(o){rubM.makeScale(0,0,0);rubMesh.setMatrixAt(o.i,rubM);touchRange(rubMesh.instanceMatrix,o.i*16,16);rubFree.push(o.i);let k=rubble.indexOf(o);if(k>=0){rubble[k]=rubble[rubble.length-1];rubble.pop()}}
 function piece(b,p,q,r,L,col,v,w){
  let i=rubFree.pop();if(i===undefined){if(rubTop<RUB)i=rubTop++;else{let old=null;for(let o of rubble)if(!old||(o.rest-old.rest||old.at-o.at)>0)old=o;rubDrop(old);i=rubFree.pop()}}
@@ -6130,6 +6130,15 @@ function stepRuins(dt){
   }}
 // Which posts stay up when the rest comes down. The same ones on every screen.
 function keepsStanding(b,u){if(u.glass||!u.col||u.r<.08||Math.abs(u.axis.y)<.93||u.R<1)return false;let foot=u.mid.y-u.R;if(foot>ground(u.mid.x,u.mid.z)+.9)return false;return lh(Math.round(u.mid.x*3),Math.round(u.mid.z*3),7)<.62}
+// Hit a ruin's post and the rest of it goes too, spreading out from the blow and falling away from it.
+// The first two seconds don't count, or the car that brought the building down would always flatten its posts as well.
+const crumble=[]
+function ruinFalls(b,at,tell){
+ let L=b.units.filter(u=>!u.dead&&!u.due);if(!L.length)return;for(let u of L){let dx=u.mid.x-at.x,dz=u.mid.z-at.z,l=Math.hypot(dx,dz)||1;u.due=true;crumble.push({u,t:.10+l*.035+rand()*.08,x:dx/l,z:dz/l})}
+ if(at.distanceToSquared(A.p)<130*130){fallSound(b);if(at.distanceToSquared(A.p)<3600&&memory.opts.oShake!=='0')shake=Math.max(shake,.10)}
+ if(tell&&net&&net.playing)link.x('drop',{i:G.builds.indexOf(b),f:1,x:Math.round(at.x),z:Math.round(at.z)})}
+function stepCrumble(dt){for(let i=crumble.length;i--;){let q=crumble[i],u=q.u;if((q.t-=dt)>0)continue;crumble.splice(i,1);u.due=false;if(u.dead)continue;if(u.glass){burst(u,q.x*3,-1,q.z*3,3);continue}
+ fell(u,q.x*3,q.z*3);let d=falling[falling.length-1];d.vy=.2;if(u.col&&Math.abs(u.axis.y)>.8){d.ax.set(q.z+(rand()-.5)*.5,0,-q.x+(rand()-.5)*.5).normalize();if(u.axis.y<0)d.ax.negate();d.w=.7+rand()*.8}beamSound(u.mid)}}
 const single=()=>{BD.remove('home');showGarage();focusOn($('launch'))},multi=$('playOnline').onclick
 $('hSolo').onclick=()=>memory.tutored?single():startTutor(single)
 $('playOnline').onclick=()=>memory.tutored?multi():startTutor(()=>{openHome();multi()})
