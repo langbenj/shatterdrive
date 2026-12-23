@@ -1,6 +1,6 @@
 {
   "$schema": "https://opengame.io/schema/opengame.json",
-  "title": "Shatterdrive Real",
+  "title": "Shatterdrive",
   "description": "A demolition derby with stained-glass cars. Ram rivals until they shatter, smash through glass buildings, bet points on where you'll finish, and be the last car running across 11 arenas. Play alone or online with up to 10 cars.",
   "genre": "racing-sports",
   "kind": "game",
