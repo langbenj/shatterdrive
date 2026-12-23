@@ -247,6 +247,9 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 #trDots{position:absolute;z-index:12;left:0;right:0;bottom:clamp(26px,4.4vh,44px);display:flex;justify-content:center;gap:9px}.padnav #trDots{bottom:58px}#trDots button{width:16px;height:16px;padding:0;border-radius:50%;opacity:.5}#trDots button.on{opacity:1;--f:var(--Sgold);--c:#ffdc67;transform:scale(1.35)}
 @media(max-width:760px){#trRing section{width:92vw;height:100%;padding:12px}#trRing ul{grid-template-columns:1fr;gap:7px}#trRing li{display:grid;grid-template-columns:52px 1fr auto;text-align:left;padding:8px}#trRing li>span:not(.trMed){grid-column:2/4}.trMed{width:48px;height:48px;grid-row:1/3}#trTop{grid-template-columns:1fr}#trPrev,#trNext{top:auto;bottom:10px;width:54px;height:44px;margin:0}}
 
+.ctl:not(.hand)>div{position:absolute;top:46%;transition:opacity .3s}.ctl:not(.hand)>div:has(p:empty){opacity:.38}
+@media(max-width:760px){.ctl:not(.hand)>div{top:auto;bottom:300px;transform:none;width:min(43vw,230px)}}
+
 #steerPad,#thumb,#tPause{display:none}
 #touch{display:none!important}
 .touchui.racing:not(.paused):not(.cinema) #steerPad{display:block;position:fixed;inset:0;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none}
