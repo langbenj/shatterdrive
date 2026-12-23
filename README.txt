@@ -14,18 +14,18 @@ OVER THE INTERNET
   Put this whole folder on any host that runs Node or Docker and supports WebSockets.
   Start command: npm start       Port: taken from the PORT setting (8080 if not set)
   Then share that web address. Everyone plays in the browser with nothing to install.
-  Run one copy only. Two copies would have separate server lists.
+  Run one copy only. Two copies would have separate lists of games.
 
 SETTINGS (environment variables)
   PORT          8080
-  ROOMS         6     how many always-open public servers to list
-  MAX_PLAYERS   200   most people connected at once
+  MAX_GAMES     30    how many games may be open at once
+  MAX_PLAYERS   500   most people connected at once
 
 FILES
   index.html is the game. The ground folder holds the ground and wall surfaces; keep it beside index.html.
 
 GOOD TO KNOW
-  Up to 9 cars per server. Bots fill empty seats unless the server is made "Players only".
-  Nothing is saved. Player-made servers disappear when the last person leaves.
-  Names are checked in the page and again on the server.
+  Up to 12 cars per game. The host picks 4 to 12, and whether bots fill the empty seats.
+  Nothing is saved. A game disappears when the last person leaves it.
+  Names and chat are checked in the page and again on the server.
   Each player's own computer works out their car, so a determined cheater could tamper with theirs.
