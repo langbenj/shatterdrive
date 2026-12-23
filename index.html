@@ -6017,13 +6017,21 @@ function gpuBegin(){let g=ren.getContext();if(!GQ.ext||GQ.wait.length>3||++GQ.sk
 function gpuEnd(){let g=ren.getContext();if(GQ.on){g.endQuery(GQ.ext.TIME_ELAPSED_EXT);GQ.wait.push(GQ.on);GQ.on=null}
  while(GQ.wait.length&&g.getQueryParameter(GQ.wait[0],g.QUERY_RESULT_AVAILABLE)){let q=GQ.wait.shift(),v=g.getQueryParameter(q,g.QUERY_RESULT)/1e6;g.deleteQuery(q);if(v>0&&v<900&&!g.getParameter(GQ.ext.GPU_DISJOINT_EXT)){GQ.ms+=v;GQ.n++}}}
 const pc={at:0,t:0,n:0,cpu:0,warm:0,good:0,tries:{},seen:0}
-function setRung(i){i=clamp(i,0,LADDER.length-1);let [r,s,x]=LADDER[i],was=sharp;pc.at=i;if(rayAuto&&rayMode!==r)selectRays(r);if($('quality').value==='auto'){sun.castShadow=!!s;if(was!==x){sharp=x;resize()}}pc.t=pc.n=pc.cpu=GQ.ms=GQ.n=0;pc.warm=1.2;if(!PHONE){memory.pace=i;pc.seen=1}}
+// Changing how glass is drawn needs other shaders. They are built in the background first, and kept, so the change itself is instant.
+const rayKeep={};let rungBusy=false
+function rayShaders(lv){
+ if(rayKeep[lv])return rayKeep[lv];if(!ren.compileAsync||!hdr)return Promise.resolve()
+ let S=new T.Scene,H=[];for(let [m,g] of [[glass,cars[0].body.geometry],[chip,heaps.art.geo],[clearSurface,cars[0].windows[0].sheet.geometry],[clearShard,heaps.clear.geo],[flyChip,flyPools.get(chip).geo],[flyClear,flyPools.get(clearShard).geo]]){let h=new T.ShaderMaterial;for(let k of ['vertexShader','fragmentShader','uniforms','transparent','depthWrite','side','vertexColors','blending','forceSinglePass'])h[k]=m[k];h.defines=rayDefines(lv);let o=new T.Mesh(g,h);o.frustumCulled=false;S.add(o);H.push(h)}
+ let rt=ren.getRenderTarget(),p;ren.setRenderTarget(hdr);try{p=ren.compileAsync(S,cam,scene)}catch{p=Promise.resolve()}ren.setRenderTarget(rt);return rayKeep[lv]=Promise.race([p,pause9(9000)]).catch(()=>0).then(()=>H)}
+const rayDefines=lv=>lv===2?{TRACE_GLASS:1,TRACE_TRANSMISSION:1}:lv?{TRACE_GLASS:1}:{}
+function setRung(i){i=clamp(i,0,LADDER.length-1);if(rungBusy)return;let r=LADDER[i][0];if(rayAuto&&rayMode!==r){rungBusy=true;rayShaders(r).then(()=>{rungBusy=false;if(rayAuto)putRung(i)})}else putRung(i)}
+function putRung(i){let [r,s,x]=LADDER[i],was=sharp;pc.at=i;if(rayAuto&&rayMode!==r)selectRays(r);if($('quality').value==='auto'){sun.castShadow=!!s;if(was!==x){sharp=x;resize()}}pc.t=pc.n=pc.cpu=GQ.ms=GQ.n=0;pc.warm=1.2;if(!PHONE)memory.pace=i}
 function watchPace(dt,cpu=0){
  if(PHONE)phonePace(dt);let auto=$('quality').value==='auto';if(dt>.4||document.hidden||!auto&&!rayAuto){pc.t=pc.n=pc.cpu=GQ.ms=GQ.n=0;return}
  if(PHONE)return;if((pc.warm-=dt)>0){GQ.ms=GQ.n=0;return}pc.t+=dt;pc.n++;pc.cpu+=cpu;if(pc.t<1.5||pc.n<12)return
  let fps=pc.n/pc.t,c=pc.cpu/pc.n,g=GQ.n>2?GQ.ms/GQ.n:0;pc.t=pc.n=pc.cpu=GQ.ms=GQ.n=0;pc.fps=fps;pc.c=c;pc.g=g
- let slow=g?g>15.5||fps<50&&g>12:fps<48&&c<14,room=g?g<6.5:fps>57
- if(slow&&pc.at<LADDER.length-1){pc.tries[pc.at]=(pc.tries[pc.at]||0)+1;pc.good=0;setRung(pc.at+(g>30||!g&&fps<24?2:1))}
+ let slow=g?fps<57&&g*fps>800:fps<48&&c<14,room=g?g<7.5:fps>57
+ if(slow&&pc.at<LADDER.length-1){if(rungBusy)return;pc.tries[pc.at]=(pc.tries[pc.at]||0)+1;pc.good=0;setRung(pc.at+(g>30||!g&&fps<24?2:1))}
  else if(room&&pc.at>0&&(pc.tries[pc.at-1]||0)<2){if(++pc.good>=(g?3:8)&&(run||garage)){pc.good=0;setRung(pc.at-1)}}else pc.good=0}
 // ================================================================ feeling the hits: the camera is knocked away from the blow and springs back, and the controller or phone buzzes
 const jolt={x:V(),v:V(),roll:0,rv:0},calm=matchMedia('(prefers-reduced-motion:reduce)').matches
