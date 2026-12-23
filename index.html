@@ -1170,7 +1170,7 @@ function updateTrees(){
   rtUniforms.toLocal.value[c.k].copy(c.g.matrixWorld).invert()
   if(c.treeVersion<0)refitTree(c);else if(c.treeVersion!==c.body.geometry.attributes.position.version&&bending?.c!==c){let d=c.p.distanceToSquared(cam.position);if(d<fd){fd=d;fix=c}}
  }
- if(fix)refitTree(fix)
+ if(fix&&(busyMs<.8||++fixWait>5)){fixWait=0;refitTree(fix)}
 }
 const landTex=rtUniforms.landMap.value=new T.DataTexture(grid,N+1,N+1,T.RedFormat,T.FloatType);landTex.needsUpdate=true
 const landCode=`
@@ -5285,7 +5285,7 @@ else if(run&&inspect<0&&shake>.002){cam.position.x+=shake*Math.sin(worldTime*101
 let fov=cinema>=0?53+22*tallK():garage?(camp.on?44+12*tallK():38):54+20*tallK()+(inspect<0&&!demo?clamp((Math.abs(A.v)-14)/22,0,1)*5+(A.firing?4:0):0)
 if(inspect<0&&!demo&&cinema<0&&!garage)fov=cam.fov+(fov-cam.fov)*(1-Math.exp(-Math.max(frameDt,.001)*6))
 if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
-flushCuts(clamp(frameDt*150,1.6,4));flushBends(clamp(frameDt*120,1.2,3));bendMetal(1.5);sparkle();radar();copied=false;scene.updateMatrixWorld(true);updateTrees();for(let c of cars){
+flushCuts(clamp(frameDt*130,1.4,4));flushBends(clamp(frameDt*170,1.6,4)-busyMs);bendMetal(1.5-busyMs*.4);sparkle();radar();copied=false;scene.updateMatrixWorld(true);updateTrees();for(let c of cars){
   jetClock.value=worldTime;flames(c);aimLights(c)
   let far=c.p.distanceToSquared(cam.position)>31*31
   for(let m of c.metal)if(!m.o.rest&&!m.o.isKit)m.o.visible=!far||c.wreck
@@ -5404,7 +5404,7 @@ async function arenaReady(limit=20000){
  await Promise.race([all,pause9(limit)]);await pause9(30)
  // everything that arrived late is standing at full size, and one drawing of it all has been made, before the curtain goes up
  for(let h of herds)for(let o of h.items)if(o.on&&o.grow<1)o.grow=1
- for(let k=0;k<3;k++){loadBar(.84+k*.05);try{frameDt=.016;if(typeof dv==='object')dv.cut=true;render()}catch(e){console.warn('draw',e)}await pause9(16)}
+ warmDraw();for(let k=0;k<3;k++){loadBar(.84+k*.05);try{frameDt=.016;if(typeof dv==='object')dv.cut=true;render()}catch(e){console.warn('draw',e)}await pause9(16)}
  loadBar(1)}
 function loadHide(){BD.remove('building')}
 // ---- arena pictures
@@ -5935,7 +5935,8 @@ function crackLine(c,pts){
  let l={get visible(){return on},set visible(v){if(v!==on){on=v;put()}},geometry:{setFromPoints(p){P=p;put();return this},dispose(){}},removeFromParent(){if(on){on=false;put()}}}
  w.o.geometry.setDrawRange(0,w.n*4);l.geometry.setFromPoints(pts);return l}
 function clearWeb(c){if(c.web){c.web.n=0;c.web.a.array.fill(0);c.web.a.clearUpdateRanges();c.web.a.needsUpdate=true;c.web.o.geometry.setDrawRange(0,0)}}
-function flushCuts(ms){flushSprays(ms*.6);let end=performance.now()+ms;while(cuts.length){let [c,p,f,at,w]=cuts.shift();if(worldTime-w<.3)cutPane(c,p,f,at);if(performance.now()>end)break}trim()}
+function flushCuts(ms){let t0=performance.now();flushSprays(ms*.4);let end=t0+ms;while(cuts.length){let [c,p,f,at,w]=cuts.shift();if(worldTime-w<.3)cutPane(c,p,f,at);if(performance.now()>end)break}trim();busyMs=performance.now()-t0}
+let busyMs=0 // what cutting has already taken of this picture's share
 function flyMat(m){
  let v=m.vertexShader.replace('attribute vec4 lens;','').replace(/\blens\b/g,'vec4(0.)').replace(/\bmodelMatrix\b/g,'MM');v=v.replace('void main(){','void main(){int s9=int(sid+.5);vec4 a9=texelFetch(fly,ivec2(0,s9),0),b9=texelFetch(fly,ivec2(1,s9),0),c9=texelFetch(fly,ivec2(2,s9),0);mat4 MM=transpose(mat4(a9,b9,c9,vec4(0.,0.,0.,1.)));')
  m.vertexShader='attribute float sid;uniform highp sampler2D fly;\n'+v;return m}
@@ -5954,12 +5955,19 @@ function flyMesh(geo,mat,x=0,y=0,z=0){
  o.sid=P.free.pop();o.at9=s;o.n9=n;o.pool=P;P.live.add(o);P.q.push(o);P.head=e;P.top=Math.max(P.top,e)
  for(let k of ['position','normal','color']){P.at[k].array.set(geo.attributes[k].array,s*3);touchRange(P.at[k],s*3,n*3)}
  P.at.sid.array.fill(o.sid,s,e);touchRange(P.at.sid,s,n);return o}
-function stepFly(){for(let P of flyPools.values()){if(!P.live.size){if(P.m.visible){P.m.visible=false;P.head=P.top=0;P.q.length=0}continue}P.m.visible=true;P.geo.setDrawRange(0,P.top);let R=P.rows
+// Everything a crash can bring on screen is drawn once, unseen, behind the loading screen, so its shaders are ready.
+let warming=false
+function warmDraw(){
+ let w=null,h=herds.find(h=>h.pack&&h.kind),was=[],on=(o,v=true)=>{was.push([o,o.visible]);o.visible=v};warming=true
+ if(h){w=wreckSlot();if(!w.on){let mt=w.mats[h.pack.id]??=bakedMaterial(h.pack,w.U);w.m.geometry=h.kind.hi;w.m.material=mt;w.m.position.copy(cam.position);w.m.position.y-=60;w.m.scale.setScalar(.01);w.m.updateMatrixWorld();on(w.m)}}
+ for(let m of [spkMesh,pufMesh,chipMesh])on(m);for(let c of cars)on(c.shield);for(let c of cars.slice(0,1))if(!c.web){crackLine(c,[ORIGIN,ORIGIN,ORIGIN]).visible=false;clearWeb(c)}
+ try{frameDt=.016;render()}catch(e){console.warn('warm',e)}warming=false;for(let [o,v] of was)o.visible=v;if(w&&!w.on)w.m.scale.setScalar(1)}
+function stepFly(){for(let P of flyPools.values()){if(warming&&!P.live.size){P.m.visible=true;P.geo.setDrawRange(0,3);continue}if(!P.live.size){if(P.m.visible){P.m.visible=false;P.head=P.top=0;P.q.length=0}continue}P.m.visible=true;P.geo.setDrawRange(0,P.top);let R=P.rows
  for(let o of P.live){let i=o.sid*12;if(!o.visible){R.fill(0,i,i+12);continue}o.updateMatrix();let e=o.matrix.elements;R[i]=e[0];R[i+1]=e[4];R[i+2]=e[8];R[i+3]=e[12];R[i+4]=e[1];R[i+5]=e[5];R[i+6]=e[9];R[i+7]=e[13];R[i+8]=e[2];R[i+9]=e[6];R[i+10]=e[10];R[i+11]=e[14]}
  P.tex.needsUpdate=true}}
 // ================================================================ bending metal and glass without stopping the game
 // One car's bodywork is re-shaped a slice at a time over the next few pictures. Whoever is nearest goes first.
-let bending=null,metalJob=null
+let fixWait=0,bending=null,metalJob=null
 function* bodyWork(c){yield* reshapeWork(c);if(c.toShed?.length){for(let id of c.toShed.splice(0)){if(!c.burst&&!c.lost.has(id)){shed(c,id);yield}}hideLost(c)}}
 function flushBends(ms=2){
  let end=performance.now()+ms
