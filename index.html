@@ -2483,7 +2483,7 @@ if(closing>=-.12&&strength>.65&&!(cooldowns.get(pair)>0)){
  let bias=(ma-mb)/(ma+mb+2)
  let frontA=Math.max(0,forward(A).dot(n)),frontB=Math.max(0,-forward(B).dot(n))
  let edge=bias>0?bias*frontA:bias*frontB
- let fa=strength*(1-.51*edge)*(demo?1:spec(B).ram),fb=strength*(1+.51*edge)*(demo?1:spec(A).ram)
+ let fa=strength*(1-.51*edge)*(demo?1:1.12*spec(B).ram),fb=strength*(1+.51*edge)*(demo?1:1.12*spec(A).ram)
  if(net)net.foe=B;let a=hurt(A,hit,fa,impact.clone().negate());if(net)net.foe=A;let b=hurt(B,hit,fb,impact);if(net)net.foe=null
  punch(hit,strength,A.firing||B.firing)
  if(!demo){if(B.wreck)onFeed(A,B);if(A.wreck)onFeed(B,A)}
@@ -2501,15 +2501,9 @@ if(closing>=-.12&&strength>.65&&!(cooldowns.get(pair)>0)){
  }
  cooldowns.set(pair,demo?10:.52);if(strength>4)A.back=B.back=1.22;trim()
 }
-if(!A.wreck)A.p.addScaledVector(n,-pen*(B.wreck?1:.51));if(!B.wreck)B.p.addScaledVector(n,pen*(A.wreck?1:.51))
-if(closing>0){
- let impulse=closing*.67*(.4+.6*coverage)
- for(let [c,sign] of [[A,-1],[B,1]]){
-  if(c.wreck)continue;let kick=n.clone().multiplyScalar(sign*impulse),fwd=forward(c),dv=kick.dot(fwd)
-  c.v+=dv;c.yaw=clamp(c.yaw+hit.clone().sub(c.p).cross(kick).y*.083,-2.2,2.2)
-  c.slide.add(kick.addScaledVector(fwd,-dv))
- }
-}}
+{let ma=tons(A),mb=tons(B),q=pen*1.02/(ma+mb);if(!A.wreck)A.p.addScaledVector(n,-(B.wreck?pen:q*mb));if(!B.wreck)B.p.addScaledVector(n,A.wreck?pen:q*ma)}
+if(closing>-3)bounce(A,B,n,t,hit,coverage,va,vb,pair)
+}
 function support(c){
 let dx=Math.cos(c.a),dz=-Math.sin(c.a),heights=[]
 for(let {position:{x,z}} of c.wheels)heights.push(ground(c.p.x+dx*x-dz*z,c.p.z+dz*x+dx*z))
@@ -2531,6 +2525,7 @@ if(c.air&&wasBoosting&&!demo){
 if(c.k)c.coolBoost=Math.max(0,c.coolBoost-dt)
 
 
+let v0=c.v,a0=c.a,held=hold9(c);if(c.stun>0)c.stun-=dt
 if(!c.air){
 if(demo==='tutor')tutDrive(c,dt);else if(demo){if(elapsedTest>(demo==='crack'?.67:.31)||cooldowns.size)c.v*=Math.exp(-dt*1.25)}else if(!c.k){playerDrive(c,dt)}
 else{
@@ -2560,6 +2555,8 @@ if(c.burstLeft>0&&boost(c,dt)){
  c.v=Math.min(34,c.v+28*dt)
 }else c.v+=clamp((c.back>0?-10:Math.abs(err)>.7?6:[20,18.4,19.8,21.2,20.6,18.8,22,17.6,21.5][c.skin]*grades[grade].pace*(detour?1.08:1))-c.v,-24*dt,15*dt)
 }
+if(held<1){if(c.k||!handbrake)c.v=v0+(c.v-v0)*held;c.a=a0+(c.a-a0)*(.3+.7*held)}
+if(!demo||demo==='tutor')lean(c,v0,a0,dt)
 if(Math.abs(c.v)>.06)c.v-=dropG()*Math.sin(c.pitch)*dt
 c.v=clamp(c.v,-26,(c.k?34:36)*Math.max(1,spec(c).speed))
 }
@@ -2570,7 +2567,10 @@ if(!c.air){
  }
 
 }
-c.a+=c.yaw*dt;c.yaw*=Math.exp(-2.55*dt);c.p.addScaledVector(c.slide,dt);c.slide.multiplyScalar(Math.exp(-dt*(c.air?.07:(!c.k&&handbrake&&(!demo||demo==='tutor')?.59:2.6*(realm.grip||1)))))
+{let loose=held<1&&!c.air,x,z;if(loose){let f=forward(c);x=f.x*c.v+c.slide.x;z=f.z*c.v+c.slide.z}
+c.a+=c.yaw*dt;c.yaw*=Math.exp(-(1.3+1.7*held)*dt)
+if(loose){let f=forward(c);c.v=x*f.x+z*f.z;c.slide.x=x-f.x*c.v;c.slide.z=z-f.z*c.v}}
+c.p.addScaledVector(c.slide,dt);c.slide.multiplyScalar(Math.exp(-dt*(c.air?.07:(!c.k&&handbrake&&(!demo||demo==='tutor')?.59:2.6*(realm.grip||1)*(.22+.78*held)))))
 let horizontal=c.air?c.v:c.v*Math.cos(c.pitch)
 c.p.addScaledVector(forward(c),horizontal*dt)
 for(let ax of ['x','z'])if(Math.abs(c.p[ax])>238){hitWall(c,ax,dt);if(!c.left)return}
@@ -2615,7 +2615,7 @@ for(let [key,t] of cooldowns)cooldowns.set(key,t-dt)
 hurtFlash=Math.max(0,hurtFlash-dt*1.6);stepMends(dt)
 if(!demo)for(let c of cars)if(c.left&&!c.firing)c.charge=Math.min(1,c.charge+dt*(c.k?.014:.028))
 for(let c of cars)if(c.left)c.remote?netMove(c,dt):move(c,dt)
-if(!demo){arenaStep(dt);achStep(dt)}else if(demo==='tutor')arenaStep(dt);smash(dt);stepWrecks(dt);stepSolids();if(!demo){regrow(dt);if(popQueue.length&&worldTime>popClear)pop(...popQueue.shift());if((goalTick-=dt)<0){goalTick=.4;bestChain=Math.max(bestChain,smashRun);checkGoals(10)}}
+if(!demo){arenaStep(dt);achStep(dt)}else if(demo==='tutor')arenaStep(dt);smash(dt);stepWrecks(dt);stepFling(dt);stepSolids();if(!demo){regrow(dt);if(popQueue.length&&worldTime>popClear)pop(...popQueue.shift());if((goalTick-=dt)<0){goalTick=.4;bestChain=Math.max(bestChain,smashRun);checkGoals(10)}}
 churn(dt)
 for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i],cars[j]);stepScrap()
 for(let c of cars)if(!c.charge)c.firing=false
@@ -3944,7 +3944,7 @@ function arenaStep(dt){
      kick+=12;o.ready=worldTime+.65
      if(!c.k){st.bounce++;points+=20;announce('Ricochet   +20');tone(165,740,.45,.27,'triangle')}
     }
-    let dv=kick*n.dot(f);c.v+=dv;c.slide.addScaledVector(n,kick).addScaledVector(f,-dv);c.back=.65
+    let dv=kick*n.dot(f);c.v+=dv;c.slide.addScaledVector(n,kick).addScaledVector(f,-dv);c.back=.65;jar(c,n.x*kick,n.z*kick)
     if(incoming>4)punch(c.p,incoming,c.firing,o.kind==='tower'?'post':'tyres');dentSolid(o,incoming,c,n)
    }
    pose(c)
@@ -4074,7 +4074,7 @@ function hitWall(c,ax,dt){
  c.p[ax]=out*238
  if(into<=0)return
  // Glance off: keep the speed along the wall, return a little of the rest.
- vel[ax]=-out*into*.34;vel.multiplyScalar(1-.012*into)
+ {let k=clamp(.52-.006*into,.32,.5),x=vel.x,z=vel.z;vel[ax]=-out*into*k;vel.multiplyScalar(1-.010*into);if(into>3)jar(c,vel.x-x,vel.z-z)}
  c.v=vel.dot(f);c.slide.copy(vel).addScaledVector(f,-c.v)
  if(c.k)c.back=Math.min(1,into*.08)
  if(into<5||worldTime<(wallHits.get(c.k)||0))return
@@ -5393,7 +5393,7 @@ let demo='',elapsedTest=0
 // Nine marks around the bowl, all facing in. The player keeps the original southern mark.
 const grid9=[[0,43,0],[58,56],[84,14],[58,-44],[24,-80],[-28,-78],[-62,-34],[-84,16],[-56,52]].map(([x,z,a])=>[x,z,a??Math.atan2(x,z)])
 function freshen(c,x,z,a){
-Object.assign(c,{a,v:0,stress:0,vy:0,wx:0,wz:0,pitch:0,roll:0,air:false,flight:0,peak:0,back:0,think:0,target:null,errand:null,nextErrand:0,jam:0,veer:0,veerFor:0,lastFlight:0,lastPeak:0})
+Object.assign(c,{a,v:0,stress:0,vy:0,wx:0,wz:0,pitch:0,roll:0,air:false,flight:0,peak:0,back:0,stun:0,gA:0,gC:0,fling:null,think:0,target:null,errand:null,nextErrand:0,jam:0,veer:0,veerFor:0,lastFlight:0,lastPeak:0})
 c.p.set(x,ground(x,z),z);c.heights=support(c);c.shade.visible=true;c.g.rotation.set(0,a,0,'YXZ');c.left=c.panes.length;pose(c);for(let w of c.wheels)w.position.y=.47;c.g.visible=true;c.left=c.panes.length;for(let p of c.panes){p.gone=false;p.line=null}resetShell(c);let pos=c.body.geometry.attributes.position;pos.array.set(c.P);pos.needsUpdate=true}
 function reset(){resetRound();resetSoil();turbo=frameView=false;hot.length=0;handbrake=false;zoom=6.8;demo='';document.body.classList.remove('testing');leave();clearParts();
 sweep();for(let l of cracks){l.removeFromParent();l.geometry.dispose()}cracks.length=0
@@ -6286,6 +6286,45 @@ function hudPoints(v){
  if(HD.shown!==v){let gap=v-HD.shown;HD.shown=Math.min(v,HD.shown+Math.max(1,Math.ceil(gap*Math.min(1,frameDt*9))));$('points').textContent=HD.shown.toLocaleString()}}
 // ================================================================ Ember Foundry: no metal rolling about, only glass
 const HUSHED={clang:1,groan:1,collapse:1}
+// ================================================================ weight: what happens to two cars when they meet
+// Each car has its own weight. A hit pushes both by the same amount in opposite directions, so the light one goes further;
+// off-centre it also spins them, and scraping drags them along. For a moment afterwards the tyres have lost their hold,
+// so the bounce plays out before the engine and the driver get a say again.
+const tons=c=>((spec(c).armor+spec(c).ram)/2)**2.2*(c.firing?1.3:1),TURN=3.3,kickAt=new Map
+const spun=(r,x,z)=>r.z*x-r.x*z
+function jar(c,x,z){ // the car's speed has just changed by this much, in metres a second: rock the body and loosen the tyres
+ let d=Math.hypot(x,z);if(d<1.5||c.wreck)return;let s=Math.sin(c.a),k=Math.cos(c.a),ahead=-x*s-z*k,right=x*k-z*s
+ if(!c.air){c.wx=clamp(c.wx+ahead*.036,-1.0,1.0);c.wz=clamp(c.wz-right*.12,-1.9,1.9);if(d>6)c.vy+=Math.min(3.2,(d-6)*.19)}
+ c.stun=Math.max(c.stun||0,clamp(.06+.034*d,0,.70)*(c.firing?.55:1))}
+function shove(c,x,z,r,m){ // an impulse at a point
+ if(c.wreck)return;let f=forward(c),dx=x/m,dz=z/m,dv=dx*f.x+dz*f.z,w=spun(r,x,z)/(m*TURN)
+ c.v+=dv;c.slide.x+=dx-f.x*dv;c.slide.z+=dz-f.z*dv;c.yaw=clamp(c.yaw+w,-4.4,4.4)
+ if(c.remote){let S=c.net;if(S){S.v=c.v;S.sx=c.slide.x;S.sz=c.slide.z;S.w=clamp(S.w+w,-3,3)}return}
+ jar(c,dx,dz)}
+function bounce(A,B,n,t,hit,coverage,va,vb,pair){
+ let far=A.remote||B.remote;if(far&&(kickAt.get(pair)||-9)>worldTime-.2)return
+ let a=hit.clone().sub(A.p),b=hit.clone().sub(B.p),ma=tons(A),mb=tons(B),Ia=ma*TURN,Ib=mb*TURN
+ let vx=va.x+A.yaw*a.z-vb.x-B.yaw*b.z,vz=va.z-A.yaw*a.x-vb.z+B.yaw*b.x,vn=vx*n.x+vz*n.z;if(vn<=0)return
+ let an=spun(a,n.x,n.z),bn=spun(b,n.x,n.z),at=spun(a,t.x,t.z),bt=spun(b,t.x,t.z)
+ // soft at walking pace so cars can lean on each other, lively at speed, and a little less so once metal starts to fold
+ let e=vn<1.4?0:clamp(.70-.0105*vn,.36,.66)+(A.firing||B.firing?.10:0)
+ let j=(1+e)*vn/(1/ma+1/mb+an*an/Ia+bn*bn/Ib)*(.62+.38*coverage)
+ let vt=vx*t.x+vz*t.z,jt=clamp(vt/(1/ma+1/mb+at*at/Ia+bt*bt/Ib),-.36*j,.36*j)
+ let x=n.x*j+t.x*jt,z=n.z*j+t.z*jt
+ if(far)kickAt.set(pair,worldTime)
+ for(let [c,s,r,m,v] of [[A,-1,a,ma,va],[B,1,b,mb,vb]]){
+  if(c.wreck){if(!demo&&!c.fling)c.fling={x:clamp(v.x+s*x/m,-30,30)*.8,z:clamp(v.z+s*z/m,-30,30)*.8,w:clamp(c.yaw+spun(r,s*x,s*z)/(m*TURN),-5,5)}}
+  else shove(c,s*x,s*z,r,m)}
+ if(vn>5&&!far){let q=Math.min(22,vn);for(let i=0;i<(PHONE?2:6)&&i<q/3;i++)puffPut(hit.x+rand()*1.4-.7,ground(hit.x,hit.z)+.2+rand()*.3,hit.z+rand()*1.4-.7,(rand()-.5)*q*.35,.6+rand()*.9,(rand()-.5)*q*.35,.7+rand()*.5,.6+rand()*.6,.55,.5,.45,.20)}}
+// A car that has just been wrecked keeps the speed it had: it slides, turns and grinds to a stop.
+function stepFling(dt){for(let c of cars){let f=c.fling;if(!f)continue;if(!c.wreck||c.burst){c.fling=null;continue}
+ c.p.x=clamp(c.p.x+f.x*dt,-235,235);c.p.z=clamp(c.p.z+f.z*dt,-235,235);c.a+=f.w*dt;let v=Math.hypot(f.x,f.z),k=Math.max(0,1-(9*(realm.grip||1)+.5*v)*dt/Math.max(v,.01));f.x*=k;f.z*=k;f.w*=Math.exp(-2.2*dt)
+ c.p.y=ground(c.p.x,c.p.z)-.105;c.v=v;grind(c,Math.floor(rand()*4),dt);c.v=0;pose(c);if(v<.25)c.fling=null}}
+// Tyres that have lost their hold: 0 gone, 1 back to normal.
+const hold9=c=>c.stun>0?clamp(1-c.stun*3.4,.14,1):1
+function lean(c,v0,a0,dt){ // weight moves back when it pulls away, forward when it brakes, and outwards in a corner
+ let g=clamp((c.v-v0)/dt,-30,24),q=clamp(c.v*(c.a-a0)/dt,-46,46);c.gA=(c.gA||0)+(g-(c.gA||0))*Math.min(1,dt*9);c.gC=(c.gC||0)+(q-(c.gC||0))*Math.min(1,dt*9)
+ c.wx+=c.gA*.42*dt;c.wz-=c.gC*.27*dt}
 const single=()=>{BD.remove('home');showGarage();focusOn($('launch'))},multi=$('playOnline').onclick
 $('hSolo').onclick=()=>memory.tutored?single():startTutor(single)
 $('playOnline').onclick=()=>memory.tutored?multi():startTutor(()=>{openHome();multi()})
