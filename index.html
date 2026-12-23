@@ -6302,7 +6302,7 @@ function shove(c,x,z,r,m){ // an impulse at a point
  if(c.remote){let S=c.net;if(S){S.v=c.v;S.sx=c.slide.x;S.sz=c.slide.z;S.w=clamp(S.w+w,-3,3)}return}
  jar(c,dx,dz)}
 function bounce(A,B,n,t,hit,coverage,va,vb,pair){
- let far=A.remote||B.remote;if(far&&(kickAt.get(pair)||-9)>worldTime-.2)return
+ let far=A.remote||B.remote;if(far&&(kickAt.get(pair)||-9)>worldTime-.36)return
  let a=hit.clone().sub(A.p),b=hit.clone().sub(B.p),ma=tons(A),mb=tons(B),Ia=ma*TURN,Ib=mb*TURN
  let vx=va.x+A.yaw*a.z-vb.x-B.yaw*b.z,vz=va.z-A.yaw*a.x-vb.z+B.yaw*b.x,vn=vx*n.x+vz*n.z;if(vn<=0)return
  let an=spun(a,n.x,n.z),bn=spun(b,n.x,n.z),at=spun(a,t.x,t.z),bt=spun(b,t.x,t.z)
