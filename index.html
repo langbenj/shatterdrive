@@ -346,6 +346,7 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 
 #camp .link,#online .link{background:none!important;box-shadow:none!important;backdrop-filter:none!important}#camp .link:before,#camp .link:after,#online .link:before,#online .link:after{display:none!important;content:none!important}
 *{scrollbar-width:thin;scrollbar-color:#5f7fc0a0 transparent}
+@media(max-width:1090px){#tips{display:none!important}}
 </style>
 <div id=veil><span>SHATTER<em>DRIVE</em></span><small id=veilNote>CUTTING THE GLASS</small><div class=lBar role=progressbar aria-label="Loading"><i></i></div></div>
 <script>try{if(!document.createElement('canvas').getContext('webgl2')){let n=document.getElementById('veilNote');n.textContent='This game needs 3D graphics (WebGL 2), and this browser has it turned off. Try Chrome, Edge or Firefox on a computer, and check that hardware acceleration is on in its settings.';n.style.cssText='max-width:34ch;margin-top:14px;font:16px/1.5 Arial;letter-spacing:0;text-transform:none;text-align:center'}}catch{}</script>
@@ -374,10 +375,10 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 <div id=panel role=dialog aria-modal=true aria-label="Settings" hidden><div id=pTop><button id=panelDone>‹ Back</button><h2>Settings</h2></div>
 <section><h3>Picture</h3>
 <label for=oEnv>Environment detail<select id=oEnv><option value=low>Low</option><option value=medium>Medium</option><option value=high selected>High</option><option value=ultra>Ultra</option></select><small>Grass, scenery in the distance and how sharp shadows are.</small></label>
-<label for=rays>Reflections<select id=rays><option value=auto>Automatic</option><option value=2>Full: reflect and bend light</option><option value=1>Reflections only</option><option value=0>Simple</option></select><small>How the glass mirrors the world and what you see through it. Automatic lowers it if the game slows down.</small></label>
+<label for=rays>Reflections<select id=rays><option value=auto>Automatic</option><option value=2>Full: reflect and bend light</option><option value=1>Reflections only</option><option value=0>Simple</option></select><small>How the glass mirrors the world and what you see through it. Automatic lowers it if the graphics card can't keep up, and raises it again when it can.</small></label>
 <label for=oGlass>Glass on the ground<select id=oGlass><option value=few id=oFew>Up to 2,000 pieces</option><option value=some>Up to 7,000 pieces</option><option value=many selected>Up to 18,000 pieces</option><option value=most>Up to 47,000 pieces</option></select><small>Once there are more than this, the oldest pieces are cleared away.</small></label>
 <label for=quality>Resolution<select id=quality><option value=auto>Automatic</option><option value=full>Full</option><option value=fast>Fastest</option></select><small>Fastest also turns off shadows and glow.</small></label>
-<label for=glow>Glow<select id=glow><option value=1>On</option><option value=0>Off</option></select></label></section>
+<label for=glow>Glow<select id=glow><option value=1>On</option><option value=0>Off</option></select></label><label for=oShake>Camera shake<select id=oShake><option value=1>On</option><option value=0>Off</option></select></label><label for=oBuzz>Vibration<select id=oBuzz><option value=1>On</option><option value=0>Off</option></select></label></section>
 <section><h3>Sound</h3>
 <label class=vol for=musicVol>Music<output id=musicVolN></output><input aria-label="Music" type=range id=musicVol min=0 max=100 value=70></label>
 <label class=vol for=fxVol>Crashes and engines<output id=fxVolN></output><input aria-label="Crashes and engines" type=range id=fxVol min=0 max=100 value=60></label>
@@ -386,8 +387,8 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 <section><h3>How to play</h3><div id=oRow><button id=oTutor>Watch the tutorial</button><button class=mus></button></div>
 <p><b style="letter-spacing:0;color:#fff">Phone:</b> slide a finger anywhere to steer. The car always drives forward. Hold Boost or Slide, and pull your finger down to brake.</p>
 <p><b style="letter-spacing:0;color:#fff">Mouse:</b> the car always drives forward and follows the pointer. Left button boosts, right button brakes, Space slides.</p>
-<p><b style="letter-spacing:0;color:#fff">Keyboard:</b> WASD or arrows drive, Shift boosts, Space slides, C looks back, M turns the music on or off.</p>
-<p><b style="letter-spacing:0;color:#fff">Controller:</b> left stick steers, right trigger drives, left trigger brakes, A boosts, X slides, Y looks back, right stick looks around, Start pauses and opens this screen.</p>
+<p><b style="letter-spacing:0;color:#fff">Keyboard:</b> WASD or arrows drive, Shift boosts, Space slides, C looks back, M turns the music on or off, T chats online.</p>
+<p><b style="letter-spacing:0;color:#fff">Controller:</b> left stick steers, right trigger drives, left trigger brakes, A boosts, X slides, Y looks back, right stick looks around, up on the D-pad chats online, Start pauses and opens this screen.</p>
 <p>Last car standing wins. Boosting shields your car. Green rings and crystals mend your glass. Knockouts pay more each time, and one rival carries a 2,000 point bounty. First place and winning bets pay the most.</p></section>
 <button id=reset>Garage</button><button id=inspect>Inspect</button><select id=cap aria-hidden=true><option value=600>1</option><option value=1800>2</option><option selected value=3500>3</option><option value=7000>4</option></select><button id=clear>Clear</button></div>
 <footer><div><strong id=mph>00</strong> MPH <small id=gear>READY</small></div><aside id=tips><span id=controls></span><small id=stats></small></aside><div><button id=go>Start derby</button> <button id=frameBtn>Show frame</button><button id=settings>Settings</button><button class=mus id=fMusic></button></div></footer>
@@ -2547,7 +2548,7 @@ c.flight+=dt;c.peak=Math.max(c.peak,gap)
 c.wx+=(-.48*c.pitch-.35*c.wx)*dt;c.wz*=Math.exp(-.35*dt)
 }else if(c.air&&c.flight>.24){
 c.lastFlight=c.flight;c.lastPeak=c.peak
-if(!c.k){landSound(c.peak);if(!demo){bestAir=Math.max(bestAir,c.flight);let air=c.flight>.7?Math.round(c.flight*4)*5:0;points+=air;if(air>=5&&c.flight>1.2&&worldTime>ringAt+2)announce(c.flight.toFixed(1)+' s in the air   +'+air)}}}
+if(!c.k){landSound(c.peak);thump(c.peak);if(!demo){bestAir=Math.max(bestAir,c.flight);let air=c.flight>.7?Math.round(c.flight*4)*5:0;points+=air;if(air>=5&&c.flight>1.2&&worldTime>ringAt+2)announce(c.flight.toFixed(1)+' s in the air   +'+air)}}}
 c.air=airborne
 c.vy+=(up-dropG()*(airborne?heavyG(c.vy):1))*dt;c.p.y+=c.vy*dt
 c.wx+=tx*dt/1.9;c.wz+=tz*dt/1.12
@@ -2833,7 +2834,8 @@ function punch(hit,f,blocked,what){
  crashSound(hit,f,blocked,what);hitSparks(hit,f,blocked,what)
  if(f<4||A.p.distanceToSquared(hit)>1600)return
  impactLight=worldTime;accent2.color.set(0xff8934);accent2.position.copy(hit);accent2.position.y+=1.25
- if(A.p.distanceToSquared(hit)<16)shake=Math.max(shake,Math.min(.30,f*.0085))
+ if(A.p.distanceToSquared(hit)<16)knock(hit,f,blocked)
+ if(A.p.distanceToSquared(hit)<16&&memory.opts.oShake!=='0')shake=Math.max(shake,Math.min(.30,f*.0085))
 }
 
 let ringRun=0,hurtFlash=0,ringAt=-9,points=0,kills=0,airGates=0,combo=0,chainUntil=0,peakSpeed=0,roundTime=0
@@ -4552,7 +4554,7 @@ function netSay(e){O.err=e||'';O.busy=false;if(net&&camp.on&&e)campLine(e);showO
 const hooks={hi:n=>{memory.player=n;remember();O.busy=false;O.err='';O.view='list';link.list();showOnline()},bad:e=>{O.view='name';netSay(e)},err:netSay,list:(l,n)=>{O.list=l;O.online=n;if(O.view==='list')showOnline()},
  joined:(me,room,peers)=>{net={me,room,peers,roster:{},cars:[],bets:new Map,stakes:[],held:new Map,queue:[],log:[],phase:'wait',live:false,playing:false,ready:new Set,order:[],scores:new Map,clock:0,idle:0};netBeat=0;O.busy=false;O.err='';O.view=room.phase==='race'&&room.spare>0?'late':'';let r=ride();link.car(r.car,r.look);if(document.hidden)link.away(true);campOn();campLine(room.phase==='race'?'A round is under way':'Welcome to the fire. '+(isHost()?'Pick the settings, then start when everyone is ready':'The host starts the round'));showOnline()},
  peers:(peers,room)=>{if(!net)return;let old=net.peers,gone=old.filter(p=>!peers.some(q=>q.id===p.id)),fresh=peers.filter(p=>!old.some(q=>q.id===p.id)),h0=netHost()?.id;net.peers=peers;if(room)net.room=room
-  for(let p of gone){for(let [k,b] of net.bets)if(b.a===p.id||b.b===p.id)net.bets.delete(k);if(net.playing&&Object.values(net.roster).includes(p.id))announce(p.name+' left. A bot has the wheel');campLine(p.name+' left');if(O.duel===p.id)O.duel=null}
+  for(let p of gone){for(let [k,b] of net.bets)if(b.a===p.id||b.b===p.id)net.bets.delete(k);if(net.playing&&Object.values(net.roster).includes(p.id))announce(p.name+' left. A bot has the wheel');for(let k in net.roster)if(net.roster[k]===p.id){delete net.roster[k];if(net.cars[k])net.cars[k][2]=0}net.ready?.delete(p.id);campLine(p.name+' left');if(O.duel===p.id)O.duel=null}
   for(let p of fresh)if(p.id!==net.me){campLine(p.name+' joined');if(!net.live)tone(520,780,.12,.12,'triangle')}
   if(net.live){netRoles();if(net.playing||gone.length)nameRivals()}if(h0!==netHost()?.id&&isHost()&&camp.on)campLine('You are the host now');campShow()},
  room:r=>{if(net){net.room=r;campShow()}},msg:netMsg,state:netState,chat:sayHeard,hush:()=>campLine('Slow down a little'),closed:()=>{link=null;let in_=!!net;netDrop();O.view=O.view==='name'?'name':'off';O.on=true;netSay(in_?'The connection to the server was lost. Any bets you had on were returned.':'The server closed the connection.')}}
@@ -5285,6 +5287,7 @@ cam.lookAt(c.p.clone().add(V(0,.82,0)));cam.position.x=clamp(cam.position.x,-240
 if(cinema>=0)movieCam()
 else if(net&&net.playing&&net.out)netCam()
 else if(run&&inspect<0&&shake>.002){cam.position.x+=shake*Math.sin(worldTime*101);cam.position.y+=shake*.6*Math.sin(worldTime*137)}
+if(!garage)stepJolt()
 let fov=cinema>=0?53+22*tallK():garage?(camp.on?44+12*tallK():38):54+20*tallK()+(inspect<0&&!demo?clamp((Math.abs(A.v)-14)/22,0,1)*5+(A.firing?4:0):0)
 if(inspect<0&&!demo&&cinema<0&&!garage)fov=cam.fov+(fov-cam.fov)*(1-Math.exp(-Math.max(frameDt,.001)*6))
 if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -5648,7 +5651,7 @@ let envNow=ENV.high;memory.opts=memory.opts||{};if(memory.opts.mix!==2){delete m
 function setEnv(k){envNow=ENV[k]||ENV.high;let n=Math.min(envNow.shadow,ren.capabilities.maxTextureSize>=8192?4096:2048);if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);sun.shadow.map?.dispose();sun.shadow.map=null}}
 function setGlass(k){let [a,b]=GLASS[k]||GLASS.many;$('cap').value=String(a);trim();if(b!==chipMax){chipMax=b;if(chipHead>=b)chipHead=0;chipTop=Math.min(chipTop,b)}}
 $('oEnv').onchange=function(){setEnv(this.value)};$('oGlass').onchange=function(){setGlass(this.value)}
-const OPTS=['quality','oEnv','rays','oGlass','glow','musicVol','fxVol']
+const OPTS=['quality','oEnv','rays','oGlass','glow','oShake','oBuzz','musicVol','fxVol']
 $('panel').addEventListener('change',e=>{if(OPTS.includes(e.target.id)){memory.opts[e.target.id]=e.target.value;remember()}});$('panel').addEventListener('input',e=>{if(e.target.type==='range'){memory.opts[e.target.id]=e.target.value;remember();$(e.target.id+'N').textContent=e.target.value+'%'}})
 function optsLoad(){for(let k of OPTS){let v=memory.opts[k],e=$(k);if(v===undefined||!e)continue;e.value=v;if(e.value!==String(v)){e.value=e.options?e.options[0].value:e.value;continue}if(e.tagName==='SELECT'&&!e.disabled)e.onchange?.call(e)}setEnv($('oEnv').value);setGlass($('oGlass').value);for(let k of ['musicVol','fxVol'])$(k+'N').textContent=$(k).value+'%'}
 // ================================================================ the front door
@@ -6022,6 +6025,19 @@ function watchPace(dt,cpu=0){
  let slow=g?g>15.5||fps<50&&g>12:fps<48&&c<14,room=g?g<6.5:fps>57
  if(slow&&pc.at<LADDER.length-1){pc.tries[pc.at]=(pc.tries[pc.at]||0)+1;pc.good=0;setRung(pc.at+(g>30||!g&&fps<24?2:1))}
  else if(room&&pc.at>0&&(pc.tries[pc.at-1]||0)<2){if(++pc.good>=(g?3:8)&&(run||garage)){pc.good=0;setRung(pc.at-1)}}else pc.good=0}
+// ================================================================ feeling the hits: the camera is knocked away from the blow and springs back, and the controller or phone buzzes
+const jolt={x:V(),v:V(),roll:0,rv:0},calm=matchMedia('(prefers-reduced-motion:reduce)').matches
+let buzzTill=0,buzzTop=0
+function buzz(strong,weak,ms){
+ if(memory.opts.oBuzz==='0'||garage||demo)return;let t=nowMs(),k=Math.max(strong,weak);if(t<buzzTill&&k<buzzTop)return;buzzTill=t+ms;buzzTop=k
+ if(padMode||lastTool==='pad'&&padNav){let p;try{p=[...navigator.getGamepads()].find(p=>p&&p.connected&&p.vibrationActuator)}catch{}p?.vibrationActuator.playEffect?.('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)}).catch?.(()=>{})}
+ else if(touchUI&&navigator.vibrate&&k>.25)try{navigator.vibrate(Math.round(ms*Math.min(.5,k*.5)))}catch{}}
+function knock(hit,f,blocked){
+ let s=Math.min(f,30)*(blocked?.45:1),dx=A.p.x-hit.x,dz=A.p.z-hit.z,l=Math.hypot(dx,dz)||1;if(memory.opts.oShake!=='0'&&!calm){jolt.v.x=clamp(jolt.v.x+dx/l*s*.29,-7.5,7.5);jolt.v.z=clamp(jolt.v.z+dz/l*s*.29,-7.5,7.5);jolt.v.y=clamp(jolt.v.y+s*.045,-2,2);jolt.rv+=(dx*Math.cos(camYaw)-dz*Math.sin(camYaw))/l*s*.055}
+ buzz(Math.min(1,s/20),Math.min(1,.15+s/34),90+s*9)}
+function thump(peak){let s=clamp(peak,0,9);if(memory.opts.oShake!=='0'&&!calm)jolt.v.y-=s*.24;if(s>1.2)buzz(s/11,s/16,70+s*10)}
+function stepJolt(){let dt=Math.min(frameDt||.016,.05),j=jolt;for(let n=0;n<2;n++){let h=dt/2;for(let k of ['x','y','z']){j.v[k]+=(-210*j.x[k]-17*j.v[k])*h;j.x[k]+=j.v[k]*h}j.rv+=(-190*j.roll-16*j.rv)*h;j.roll+=j.rv*h}
+ if(run&&inspect<0&&cinema<0&&!(net&&net.out)&&j.x.lengthSq()+j.roll*j.roll>1e-7){cam.position.add(j.x);cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+.8);cam.rotateZ(clamp(j.roll,-.05,.05))}}
 const single=()=>{BD.remove('home');showGarage();focusOn($('launch'))},multi=$('playOnline').onclick
 $('hSolo').onclick=()=>memory.tutored?single():startTutor(single)
 $('playOnline').onclick=()=>memory.tutored?multi():startTutor(()=>{openHome();multi()})
