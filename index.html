@@ -453,10 +453,10 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <button id=reset>Garage</button><button id=inspect>Inspect</button><select id=cap aria-hidden=true><option value=600>1</option><option value=1800>2</option><option selected value=3500>3</option><option value=7000>4</option></select><button id=clear>Clear</button></div>
 <footer><div><strong id=mph>00</strong> MPH <small id=gear>READY</small></div><aside id=tips><span id=controls></span><small id=stats></small></aside><div><button id=go>Start derby</button> <button id=frameBtn>Show frame</button><button id=settings>Settings</button><button class=mus id=fMusic></button></div></footer>
 <audio id=score loop preload=auto></audio>
-<script>(async()=>{let n=3531042,note=document.getElementById('veilNote'),text=null
+<script>(async()=>{let n=3538070,note=document.getElementById('veilNote'),text=null
 if(note.style.cssText)return
 LB.base=0;for(let go=0;go<4&&text===null;go++)try{
- let r=await fetch('ground/core.json?v=67a8c5f9467d'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
+ let r=await fetch('ground/core.json?v=2c140ee5fe8a'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
  let d=r.body.getReader(),t=new TextDecoder,o=[],k=0;for(;;){let q=await d.read();if(q.done)break;k+=q.value.length;o.push(t.decode(q.value,{stream:true}));LB.set(.62*Math.min(1,k/n))}
  o.push(t.decode());if(k<n)throw Error('short '+k);let c=JSON.parse(o.join(''))
  let g=await new Response(new Blob([Uint8Array.from(atob(c.z),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
