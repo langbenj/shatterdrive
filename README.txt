@@ -1,6 +1,4 @@
-Photoreal edition (branch: photoreal). Same rules, cars, arenas and online play as the main game,
-with real skies, film-style camera and natural light. The main branch is the arcade edition.
-
+Shatterdrive Remastered (branch: polish). Ten arenas and the online play, in one folder. The main branch is the arcade edition.
 SHATTERDRIVE SERVER
 
 Runs the game page and the online play together. Needs Node.js 18 or newer (nodejs.org). Nothing else to install.
@@ -22,7 +20,7 @@ SETTINGS (environment variables)
   MAX_PLAYERS   500   most people connected at once
 
 FILES
-  index.html is the game. The ground folder holds the ground and wall surfaces; keep it beside index.html.
+  index.html starts the game. The ground, art, music and video folders hold the rest of it; keep them beside index.html.
 
 GOOD TO KNOW
   Up to 10 cars per game. The host picks 4 to 10, and whether bots fill the empty seats.
