@@ -1,0 +1,21 @@
+window.PAN=async(id,o={})=>{
+ let W=6055,H=900,F0=W/(2*Math.PI),N=24,c=document.createElement('canvas');c.width=W;c.height=H;let g=c.getContext('2d')
+ CX=null;FRZ=0;await go9(id);bounty=0;await pause9(o.wait||2500);FRZ=1;bounty=-1;aimArrow.traverse(o=>o.layers.set(5))
+ let hide=[];if(!o.keep)for(let q of cars)if(!q.k){hide.push([q.g,q.g.visible]);q.g.visible=false;hide.push([q.shade,q.shade.visible]);q.shade.visible=false}
+ let ar=[];scene.traverse(x=>{if(x===window.arrow9)ar.push(x)})
+ let f=forward(A),eye=[A.p.x-f.x*(o.back||0),A.p.y+(o.h||3.4),A.p.z-f.z*(o.back||0)],a0=Math.atan2(f.x,f.z),fov=2*Math.atan(H/2/F0)*180/Math.PI*1.04,w9=cam.fov
+ let raf=requestAnimationFrame;let one=(th,n,dt)=>{CX=[eye,[eye[0]+Math.sin(th)*50,eye[1]-(o.down||1.2),eye[2]+Math.cos(th)*50]];for(let i=0;i<n;i++){LN.k=0;frameDt=dt;cam.fov=fov;cam.updateProjectionMatrix();if(typeof dv==='object'&&i===0)dv.cut=true;render()}}
+ let P=cam.updateProjectionMatrix;cam.updateProjectionMatrix=function(){this.fov=fov;P.call(this)}
+ for(let k=0;k<16;k++){one(a0-k*Math.PI/8,2,.25);if(k%4===3)await pause9(1)}
+ let cv=ren.domElement,hc=cv.height,wc=cv.width,fp=hc/2/Math.tan(fov*Math.PI/360),pitch=Math.atan((o.down||1.2)/50)
+ for(let s=0;s<N;s++){let th=a0-(s-N/2)*2*Math.PI/N;one(th,7,.0005);let sw=W/N,over=26
+  // each narrow strip, straightened column by column, feathered into the last
+  let t=document.createElement('canvas');t.width=Math.ceil(sw+over*2);t.height=H;let q=t.getContext('2d')
+  for(let x=0;x<t.width;x+=2){let a=(x+1-t.width/2)/F0,sx=wc/2+Math.tan(a)*fp,k=fp/F0/Math.cos(a),sh=H*k;q.drawImage(cv,sx-k,hc/2-sh/2,2*k,sh,x,0,2,H)}
+  if(s){q.globalCompositeOperation='destination-in';let G=q.createLinearGradient(0,0,over*2,0);G.addColorStop(0,'#0000');G.addColorStop(1,'#000f');q.fillStyle=G;q.fillRect(0,0,t.width,H)}
+  let x0=Math.round(s*sw-over);g.drawImage(t,x0,0);if(x0+t.width>W)g.drawImage(t,x0-W,0);if(x0<0){g.drawImage(t,x0+W,0)}
+  if(s%3===2)await pause9(1)}
+ cam.updateProjectionMatrix=P;cam.fov=w9;cam.updateProjectionMatrix();for(let [x,v] of hide)x.visible=v;CX=null
+ window.PC=c;return [W,H,wc,hc]}
+window.PSH=k=>{let d=document.getElementById('pv9');if(!d){d=document.createElement('canvas');d.id='pv9';d.style.cssText='position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;image-rendering:pixelated';document.documentElement.append(d)}if(k<0){d.remove();return}d.width=1211;d.height=908;let g=d.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1211,908);g.drawImage(PC,-k*1211,0);return k}
+1

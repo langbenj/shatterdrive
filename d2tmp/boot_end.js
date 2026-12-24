@@ -1,0 +1,1 @@
+window.remember=()=>{};{let b=localStorage.sd_keep_bak;if(b){if(b==='none')localStorage.removeItem('shatterdrive');else localStorage.shatterdrive=b;localStorage.removeItem('sd_keep_bak')}}
