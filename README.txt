@@ -1,4 +1,4 @@
-Shatterdrive: demolition derby and racing with online play, in one folder (branch: polish). The main branch is the arcade edition.
+Shatterdrive: demolition derby, a pinball arena and racing with online play, in one folder (branch: polish). The main branch is the arcade edition.
 SHATTERDRIVE SERVER
 
 Runs the game page and the online play together. Needs Node.js 18 or newer (nodejs.org). Nothing else to install.

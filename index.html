@@ -381,7 +381,16 @@ button,.hero,.go{font-weight:800!important;font-style:italic!important}
 @media(max-aspect-ratio:4/5){.phone .store #shop,.store #shop{padding-bottom:30px}}
 </style>
 <div id=veil><span>SHATTER<em>DRIVE</em></span><small id=veilNote>CUTTING THE GLASS</small><div class=lBar role=progressbar aria-label="Loading" aria-valuemin=0 aria-valuemax=100><i></i></div><b class=lPc>0%</b></div>
-<script>// One loading bar for every curtain: it only ever moves forward, glides between steps, and the number is the bar.
+<script>{let gone=()=>!document.getElementById('veil')||document.getElementById('veil').classList.contains('gone'),why='',busy=0
+const help=()=>{if(busy||window.BOOTED9||gone())return;busy=1;let tried;try{tried=sessionStorage.getItem('boot9')}catch{}
+ console.warn('start failed: '+why)
+ if(!tried){try{sessionStorage.setItem('boot9','1');let m=JSON.parse(localStorage.getItem('shatterdrive')||'{}');m.realm=0;m.event='derby';delete m.track;delete m.opts;localStorage.setItem('shatterdrive',JSON.stringify(m));if(sessionStorage.getItem('boot9')){location.reload();return}}catch{}}
+ let n=document.getElementById('veilNote');n.textContent='The game tripped over its own glass. '+why+' ';n.style.cssText='max-width:40ch;margin-top:14px;font:16px/1.5 Arial;letter-spacing:0;text-transform:none;text-align:center'
+ let b=document.createElement('button');b.textContent='Try again';b.style.cssText='display:block;margin:14px auto 0;font:700 18px Arial;padding:10px 20px;cursor:pointer';b.onclick=()=>location.reload();n.append(b)}
+addEventListener('error',e=>{if(window.BOOTED9||gone()||!e.message)return;why=String(e.message).slice(0,160);setTimeout(help,400)})
+window.booted9=()=>{window.BOOTED9=1;try{sessionStorage.removeItem('boot9')}catch{}
+ let t=0,k=setInterval(()=>{if(gone())clearInterval(k);else if(++t>25){clearInterval(k);document.getElementById('veil').classList.add('gone');console.warn('curtain opened by hand')}},1000)}}
+</script><script>// One loading bar for every curtain: it only ever moves forward, glides between steps, and the number is the bar.
 window.LB={v:0,t:0,base:0,at:0,shown:-1,on:1,
  set(k){this.free();k=this.base+(1-this.base)*Math.max(0,Math.min(1,k));if(k>this.t)this.t=k;if(k>=1)this.v=1;this.paint()},
  // for moments when the page is too busy to draw: the browser itself carries the bar along to k meanwhile
@@ -419,7 +428,7 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <label for=rays>Reflections<select id=rays><option value=auto>Automatic</option><option value=2>Full: reflect and bend light</option><option value=1>Reflections only</option><option value=0>Simple</option></select><small>How the glass mirrors the world and what you see through it. Automatic lowers it if the graphics card can't keep up, and raises it again when it can.</small></label>
 <label for=oGlass>Glass on the ground<select id=oGlass><option value=few id=oFew>Up to 2,000 pieces</option><option value=some>Up to 7,000 pieces</option><option value=many selected>Up to 18,000 pieces</option><option value=most>Up to 47,000 pieces</option></select><small>Past this, the oldest pieces get swept up. By whom? We don't talk about it.</small></label>
 <label for=quality>Resolution<select id=quality><option value=auto>Automatic</option><option value=full>Full</option><option value=fast>Fastest</option></select><small>Fastest also turns off shadows and glow. Your laptop says thank you.</small></label>
-<label for=glow>Glow<select id=glow><option value=1>On</option><option value=0>Off</option></select></label><label for=oShake>Camera shake<select id=oShake><option value=1>On</option><option value=0>Off</option></select></label><label for=oBuzz>Vibration<select id=oBuzz><option value=1>On</option><option value=0>Off</option></select></label></section>
+<label for=glow>Glow<select id=glow><option value=1>On</option><option value=0>Off</option></select></label><label for=oBlur>Motion blur<select id=oBlur><option value=2>Full</option><option value=1>Light</option><option value=0>Off</option></select></label><label for=oShake>Camera shake<select id=oShake><option value=1>On</option><option value=0>Off</option></select></label><label for=oBuzz>Vibration<select id=oBuzz><option value=1>On</option><option value=0>Off</option></select></label></section>
 <section><h3>Sound</h3>
 <label class=vol for=musicVol>Music<output id=musicVolN></output><input aria-label="Music" type=range id=musicVol min=0 max=100 value=70></label>
 <label class=vol for=fxVol>Crashes and engines<output id=fxVolN></output><input aria-label="Crashes and engines" type=range id=fxVol min=0 max=100 value=60></label>
@@ -433,11 +442,11 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <button id=reset>Garage</button><button id=inspect>Inspect</button><select id=cap aria-hidden=true><option value=600>1</option><option value=1800>2</option><option selected value=3500>3</option><option value=7000>4</option></select><button id=clear>Clear</button></div>
 <footer><div><strong id=mph>00</strong> MPH <small id=gear>READY</small></div><aside id=tips><span id=controls></span><small id=stats></small></aside><div><button id=go>Start derby</button> <button id=frameBtn>Show frame</button><button id=settings>Settings</button><button class=mus id=fMusic></button></div></footer>
 <audio id=score loop preload=auto></audio>
-<script>(async()=>{let n=3713542,note=document.getElementById('veilNote'),text=null
+<script>(async()=>{let n=3879070,note=document.getElementById('veilNote'),text=null
 if(note.style.cssText)return
 let t0=performance.now();window.LOADLOG=[]
 LB.base=0;for(let go=0;go<4&&text===null;go++)try{
- let r=await fetch('ground/core.json?v=8602bc5924f5'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
+ let r=await fetch('ground/core.json?v=574497617c82'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
  let d=r.body.getReader(),t=new TextDecoder,o=[],k=0;for(;;){let q=await d.read();if(q.done)break;k+=q.value.length;o.push(t.decode(q.value,{stream:true}));LB.set(.62*Math.min(1,k/n))}
  o.push(t.decode());if(k<n)throw Error('short '+k);let c=JSON.parse(o.join(''))
  let g=await new Response(new Blob([Uint8Array.from(atob(c.z),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
