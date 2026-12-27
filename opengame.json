@@ -1,7 +1,7 @@
 {
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "Shatterdrive",
-  "description": "A demolition derby with stained-glass cars. Ram rivals until they shatter, wreck a cathedral, a circus and an art gallery, bet points on where you'll finish, and be the last car running across 10 arenas. Play alone or online with up to 10 cars.",
+  "description": "Stained-glass cars, two ways to break them. Smash rivals across ten destructible demolition arenas, or race six wild tracks: a glass canyon, an abbey, a bamboo forest, a steampunk city, Area 51 and a Halloween graveyard. Play alone or online with up to 10 cars.",
   "genre": "racing-sports",
   "kind": "game",
   "build": {

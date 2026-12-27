@@ -1,4 +1,5 @@
-node_modules
 *.log
+.opengame/
+node_modules
 opengame-build/
 .opengame/

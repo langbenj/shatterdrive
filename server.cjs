@@ -20,11 +20,11 @@ const server=http.createServer((q,r)=>{
  // ground and wall surfaces, one small file each, fetched by the game when an arena needs them
  let m=/^\/ground\/([a-z_]{2,24})\.js$/.exec(u),f=m&&surface(m[1])
  if(f){if(q.headers['if-none-match']===f.tag){r.writeHead(304);return r.end()}let gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');r.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'public, max-age=3600',etag:f.tag,vary:'accept-encoding',...(gz?{'content-encoding':'gzip'}:{})});return r.end(q.method==='HEAD'?undefined:gz?f.gz:f.raw)}
- let bi=/^\/ground\/([a-z_]{2,28})\.(json|webp)$/.exec(u);if(bi){let file=path.join(path.dirname(GAME),'ground',bi[1]+'.'+bi[2]);let st=null;try{st=fs.statSync(file)}catch{}if(st){r.writeHead(200,{'content-type':bi[2]==='json'?'application/json':'image/webp','content-length':st.size,'cache-control':'public, max-age=31536000, immutable'});if(q.method==='HEAD')return r.end();return fs.createReadStream(file).on('error',()=>r.destroy()).pipe(r)}}
+ let bi=/^\/ground\/([a-z_]{2,28})\.(json|webp|bin)$/.exec(u);if(bi){let file=path.join(path.dirname(GAME),'ground',bi[1]+'.'+bi[2]);let st=null;try{st=fs.statSync(file)}catch{}if(st){r.writeHead(200,{'content-type':bi[2]==='json'?'application/json':bi[2]==='bin'?'application/octet-stream':'image/webp','content-length':st.size,'cache-control':'public, max-age=31536000, immutable'});if(q.method==='HEAD')return r.end();return fs.createReadStream(file).on('error',()=>r.destroy()).pipe(r)}}
  // songs, streamed from disk so that browsers can seek and loop
- let so=/^\/(music|art|video)\/([a-z_]{2,24}(?:-\d)?)\.(mp3|jpg|mp4)$/.exec(u);if(so){let file=path.join(path.dirname(GAME),so[1],so[2]+'.'+so[3]),st=null;try{st=fs.statSync(file)}catch{}
+ let so=/^\/(music|art|video)\/([a-z_]{2,24}(?:-\d)?)\.(mp3|ogg|jpg|mp4|webp)$/.exec(u);if(so){let file=path.join(path.dirname(GAME),so[1],so[2]+'.'+so[3]),st=null;try{st=fs.statSync(file)}catch{}
   if(st){let R=/^bytes=(\d*)-(\d*)$/.exec(q.headers.range||''),a=0,z=st.size-1;if(R&&(R[1]||R[2])){if(R[1]){a=+R[1];if(R[2])z=Math.min(z,+R[2])}else a=Math.max(0,st.size-R[2]);if(a>z){r.writeHead(416,{'content-range':'bytes */'+st.size});return r.end()}}else R=null
-   r.writeHead(R?206:200,{'content-type':so[3]==='jpg'?'image/jpeg':so[3]==='mp4'?'video/mp4':'audio/mpeg','accept-ranges':'bytes','content-length':z-a+1,'cache-control':'public, max-age=86400',...(R?{'content-range':'bytes '+a+'-'+z+'/'+st.size}:{})});if(q.method==='HEAD')return r.end();return fs.createReadStream(file,{start:a,end:z}).on('error',()=>r.destroy()).pipe(r)}}
+   r.writeHead(R?206:200,{'content-type':so[3]==='jpg'?'image/jpeg':so[3]==='webp'?'image/webp':so[3]==='mp4'?'video/mp4':so[3]==='ogg'?'audio/ogg':'audio/mpeg','accept-ranges':'bytes','content-length':z-a+1,'cache-control':'public, max-age=86400',...(R?{'content-range':'bytes '+a+'-'+z+'/'+st.size}:{})});if(q.method==='HEAD')return r.end();return fs.createReadStream(file,{start:a,end:z}).on('error',()=>r.destroy()).pipe(r)}}
  r.writeHead(404,{'content-type':'text/plain'});r.end('Not found')})
 // ---- websocket framing
 class Sock{
@@ -49,21 +49,22 @@ server.on('upgrade',(q,s)=>{
  let key=q.headers['sec-websocket-key'];if(q.url.split('?')[0]!=='/ws'||!key||clients.size>=MAXALL){s.end('HTTP/1.1 503 Service Unavailable\r\n\r\n');return}
  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n')
  join(new Sock(s))})
-// ---- game servers
+// ---- game servers. A room is a derby ('derby') or a race ('race', with track and laps). Pages from before the online races never see a race:
+// they do not say races:1 when they come in, so races are left out of their list and their codes are turned down.
 const clients=new Set,rooms=new Map,letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>{for(;;){let c='';for(let b of crypto.randomBytes(5))c+=letters[b%32];if(!rooms.has(c)&&checkName(c+' ok').ok)return c}}
-function open(o){let r={code:code(),title:'Server',open:true,realm:-1,grade:'derby',bots:true,max:SEATS,phase:'wait',now:0,spare:0,seats:[],since:Date.now(),...o};rooms.set(r.code,r);return r}
-const head=r=>({code:r.code,title:r.title,realm:r.realm,now:r.now,grade:r.grade,bots:r.bots,max:r.max,open:r.open,phase:r.phase,n:r.seats.length,spare:r.phase==='race'?r.spare:0})
+function open(o){let r={code:code(),title:'Server',open:true,realm:-1,grade:'derby',bots:true,max:SEATS,ev:'derby',track:'',laps:2,phase:'wait',now:0,spare:0,seats:[],since:Date.now(),...o};rooms.set(r.code,r);return r}
+const head=r=>({code:r.code,title:r.title,realm:r.realm,now:r.now,grade:r.grade,bots:r.bots,max:r.max,open:r.open,phase:r.phase,n:r.seats.length,spare:r.phase==='race'?r.spare:0,ev:r.ev,...(r.ev==='race'?{track:r.track,laps:r.laps}:{})})
 const peer=c=>({id:c.id,name:c.name,car:c.car,look:c.look,at:c.at,away:c.away,in:c.in})
 const tell=(r,o,but)=>{let m=JSON.stringify(o);for(let c of r.seats)if(c!==but)c.k.send(m)}
 const roster=r=>tell(r,{t:'peers',peers:r.seats.map(peer),room:head(r)})
 // While a round is on, only somebody driving in it can run it.
 const host=r=>r.phase==='race'&&(r.seats.find(c=>c.in&&!c.away)||r.seats.find(c=>c.in))||r.seats.find(c=>!c.away)||r.seats[0]
 const idle=r=>{if(r.phase==='race'&&r.seats.length&&!r.seats.some(c=>c.in)){r.phase='wait';r.spare=0;tell(r,{t:'room',room:head(r)})}}
-const list=v=>[...rooms.values()].filter(r=>r.v===v&&r.open&&r.seats.length<r.max).sort((a,b)=>b.seats.length-a.seats.length||a.since-b.since).slice(0,60).map(head)
+const list=(v,races)=>[...rooms.values()].filter(r=>r.v===v&&(races||r.ev!=='race')&&r.open&&r.seats.length<r.max).sort((a,b)=>b.seats.length-a.seats.length||a.since-b.since).slice(0,60).map(head)
 const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d
 // The settings of a round. Whatever is missing or makes no sense stays as it was.
-const rules=(m,r,least=FEWEST)=>({realm:int(m.realm,-1,10,r.realm),grade:['rookie','derby','brutal'].includes(m.grade)?m.grade:r.grade,bots:typeof m.bots==='boolean'?m.bots:r.bots,max:Math.max(least,int(m.max,FEWEST,SEATS,r.max)),open:typeof m.open==='boolean'?m.open:r.open})
+const rules=(m,r,least=FEWEST)=>({realm:int(m.realm,-1,10,r.realm),grade:['rookie','derby','brutal'].includes(m.grade)?m.grade:r.grade,bots:typeof m.bots==='boolean'?m.bots:r.bots,max:Math.max(least,int(m.max,FEWEST,SEATS,r.max)),open:typeof m.open==='boolean'?m.open:r.open,...(r.ev==='race'?{track:typeof m.track==='string'&&/^[a-z]{0,16}$/.test(m.track)?m.track:r.track,laps:int(m.laps,1,5,r.laps)}:{})})
 function leave(c){let r=c.room;if(!r)return;c.room=null;c.in=false;r.seats=r.seats.filter(x=>x!==c);if(!r.seats.length)rooms.delete(r.code);else{roster(r);idle(r)}}
 function enter(c,r){leave(c);c.at=Date.now();c.away=c.in=false;r.seats.push(c);c.room=r;c.k.send({t:'joined',you:c.id,room:head(r),peers:r.seats.map(peer)});roster(r)}
 let ids=0
@@ -75,16 +76,16 @@ function join(k){
   let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return
   if(m.t==='hi'){let q=checkName(m.name);if(!q.ok)return k.send({t:'bad',why:q.why})
    if(!VERSIONS.includes(m.v))return k.send({t:'bad',why:'This page is out of date. Reload it to play online.'})
-   if(!c.room)c.v=m.v;let name=q.name,n=2;while([...clients].some(x=>x!==c&&x.name&&x.name.toLowerCase()===name.toLowerCase()))name=q.name.slice(0,11).trim()+' '+n++
-   c.name=name;c.car=int(m.car,0,8,0);c.look=int(m.look,0,9,0);if(c.room)roster(c.room);return k.send({t:'hi',id:c.id,name})}
+   if(!c.room){c.v=m.v;c.races=m.races===1}let name=q.name,n=2;while([...clients].some(x=>x!==c&&x.name&&x.name.toLowerCase()===name.toLowerCase()))name=q.name.slice(0,11).trim()+' '+n++
+   c.name=name;c.car=int(m.car,0,8,0);c.look=int(m.look,0,9,0);if(c.room)roster(c.room);return k.send({t:'hi',id:c.id,name,races:1})}
   if(!c.name)return k.send({t:'bad',why:'Enter a name to play online.'})
   let r=c.room
   switch(m.t){
-   case 'list':return k.send({t:'list',rooms:list(c.v),online:clients.size})
+   case 'list':return k.send({t:'list',rooms:list(c.v,c.races),online:clients.size})
    case 'new':{if(rooms.size>=MAXROOMS)return k.send({t:'err',why:'All '+MAXROOMS+' games are taken right now. Join one from the list.'})
     if(now-c.made<4000)return k.send({t:'err',why:'Wait a few seconds before starting another game.'});c.made=now
-    let q=checkName(m.title||c.name);return enter(c,open({title:q.ok?(m.title?q.name:q.name+'\'s game'):c.name+'\'s game',...rules(m,{realm:-1,grade:'derby',bots:true,max:SEATS,open:true}),v:c.v}))}
-   case 'join':{let to=rooms.get(String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''));if(to&&to.v!==c.v)return k.send({t:'err',why:'That game is on another version of Shatterdrive. Reload the page and try again.'})
+    let q=checkName(m.title||c.name);let ev=c.races&&m.ev==='race'?'race':'derby';return enter(c,open({ev,title:q.ok?(m.title?q.name:q.name+'\'s game'):c.name+'\'s game',...rules(m,{realm:-1,grade:'derby',bots:true,max:SEATS,open:true,ev,track:'',laps:2}),v:c.v}))}
+   case 'join':{let to=rooms.get(String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''));if(to&&(to.v!==c.v||to.ev==='race'&&!c.races))return k.send({t:'err',why:'That game is on another version of Shatterdrive. Reload the page and try again.'})
     if(!to){if(++c.tries>30)return k.kill();return k.send({t:'err',why:'No game has that code. Check it and try again.'})}
     if(to===r)return;if(to.seats.length>=to.max)return k.send({t:'err',why:'That game is full.'});c.tries=0;return enter(c,to)}
    case 'leave':leave(c);return k.send({t:'left'})
