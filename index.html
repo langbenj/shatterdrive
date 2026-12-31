@@ -244,6 +244,7 @@ button:hover{filter:brightness(1.22) saturate(1.12)}button:disabled{filter:satur
 .touchui.racing:not(.paused):not(.cinema) #touch{display:block!important}.touchui #touch{position:fixed;inset:0;z-index:5;pointer-events:none;padding:0}
 #touch button{position:absolute;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:800 italic 24px/1 var(--d);overflow:hidden;--ma:var(--Ca)}#touch #tBoost{--f:var(--Cgold);--c:#ffc83a9c;color:#241400;text-shadow:0 1px 0 #fff3a8;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:116px;height:116px;font-size:29px}#touch #tSlide{--f:var(--Cblue);--c:#1c4fd085;right:calc(146px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:92px;height:92px}
 #touch button.on{transform:scale(.93);filter:brightness(1.45)}
+.race #touch #tSlide{display:none}
 .tallscreen #touch #tBoost{right:calc(16px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom))}.tallscreen #touch #tSlide{right:calc(28px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))}
 .touchui.racing:not(.paused):not(.cinema) #tPause{display:grid;place-items:center;position:fixed;z-index:6;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:50px;height:50px;padding:0}#tPause i{display:block;width:16px;height:20px;margin:0;border:solid #fff;border-width:0 5px;background:none;filter:drop-shadow(0 1px 2px #000)}
 
@@ -403,7 +404,7 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 </script>
 <script>try{if(!document.createElement('canvas').getContext('webgl2')){let n=document.getElementById('veilNote');n.textContent='This game needs 3D graphics (WebGL 2), and this browser has it turned off. Try Chrome, Edge or Firefox on a computer, and check that hardware acceleration is on in its settings.';n.style.cssText='max-width:34ch;margin-top:14px;font:16px/1.5 Arial;letter-spacing:0;text-transform:none;text-align:center'}}catch{}</script>
 <div id=hurt></div><div id=pop></div><div id=tags></div><div id=feed aria-live=polite></div><div id=tally aria-live=assertive></div>
-<div id=home><div id=hTitle><h1 id=logo aria-label=Shatterdrive><canvas aria-hidden=true></canvas></h1></div><nav aria-label="Main menu"><div id=hMain><button id=hSolo class=hero>Single player<small>Nine rivals. Zero friends.</small></button><button id=playOnline class="hero blue">Multiplayer<small>Ruin up to nine friendships</small></button></div><div id=hRow><button id=gTrophies>Achievements</button><button id=hHow>How to play</button><button id=gOptions>Settings</button><button class=mus></button></div></nav><canvas id=fly aria-hidden=true></canvas></div>
+<div id=home><div id=hTitle><h1 id=logo aria-label=Shatterdrive><canvas aria-hidden=true></canvas></h1></div><nav aria-label="Main menu"><div id=hMain><button id=hSolo class=hero>Single player<small>Nine rivals. Zero friends.</small></button><button id=playOnline class="hero blue">Multiplayer<small>Ruin up to nine friendships</small></button></div><div id=hRow><button id=gTrophies>Achievements</button><button id=gOptions>Settings</button><button class=mus></button></div></nav><canvas id=fly aria-hidden=true></canvas></div>
 <div id=garage><div id=gTop><button id=gBack>‹ Back</button><div id=gName><small id=gStep>Choose your car</small><h2 id=carName></h2><p id=blurb></p></div><div class=purse id=gPurse></div></div>
 <button id=prevCar aria-label="Previous car">‹</button><button id=nextCar aria-label="Next car">›</button><div id=car><div id=bars4></div></div>
 <div id=gGo><button id=launch class=hero>Select car</button><button id=store>Store</button></div>
@@ -411,7 +412,6 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <div id=levels><div id=lvArt aria-hidden=true><div></div><div></div></div><div id=lvTop><button id=lvBack>‹ Back</button><h2 id=lvH>Choose your arena</h2><div class=purse id=lPurse></div></div>
 <div id=lvMid aria-live=polite><div id=arenaName></div><div id=arenaNote></div></div><div id=strip role=group aria-label="Choose an arena"></div>
 <div id=lvPlan><section><h3>Achievements</h3><ul id=goals></ul></section><section><h3>Choose a difficulty</h3><div id=grades role=group aria-label="Difficulty"></div></section><p id=gradeNote hidden></p></div><button id=lvNext class=hero>Play</button><span id=lvCar hidden></span></div>
-<div id=tutor role=dialog aria-label="How to play"><div id=tuX aria-hidden=true></div><div id=tuBox><div id=tuBar aria-hidden=true></div><h2 id=tuH aria-live=polite></h2><p id=tuB></p><nav><button id=tuSkip>Skip</button><button id=tuBack>Back</button><button id=tuNext class=hero data-first>Next</button></nav></div></div>
 <div id=building></div><div id=smash></div>
 <div id=pause role=dialog aria-label="Paused"><strong>PAUSED</strong><nav><button id=pResume>Resume</button><div id=pRow><button id=pOptions>Settings</button><button class=mus></button></div><button id=pRestart>Restart round</button><button id=pArena>Choose another arena</button><button id=pQuit>Quit to main menu</button></nav><p id=pNote></p></div>
 <div id=steerPad></div><div id=thumb><b></b></div><div id=touch><button id=tSlide>Slide</button><button id=tBoost>Boost</button></div><button id=tPause aria-label="Pause"><i></i></button>
@@ -433,8 +433,8 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <label class=vol for=musicVol>Music<output id=musicVolN></output><input aria-label="Music" type=range id=musicVol min=0 max=100 value=70></label>
 <label class=vol for=fxVol>Crashes and engines<output id=fxVolN></output><input aria-label="Crashes and engines" type=range id=fxVol min=0 max=100 value=60></label>
 </section>
-<section><h3>How to play</h3><div id=oRow><button id=oTutor>Watch the tutorial</button><button class=mus></button></div>
-<p><b style="letter-spacing:0;color:#fff">Phone:</b> slide a finger anywhere to steer. The car always drives forward. Hold Boost or Slide, and pull your finger down to brake.</p>
+<section><h3>How to play</h3><div id=oRow><button class=mus></button></div>
+<p><b style="letter-spacing:0;color:#fff">Phone:</b> move a finger anywhere to steer. The car always drives forward. Hold Boost, and pull your finger down to brake. The derby has a Slide button too.</p>
 <p><b style="letter-spacing:0;color:#fff">Mouse:</b> the car always drives forward and follows the pointer. Shift boosts, Space slides, right button brakes. The left button boosts too.</p>
 <p><b style="letter-spacing:0;color:#fff">Keyboard:</b> WASD or arrows drive, Shift boosts, Space slides, C looks back, M turns all sound on or off, T chats online.</p>
 <p><b style="letter-spacing:0;color:#fff">Controller:</b> left stick steers, right trigger drives, left trigger brakes, A boosts, X slides, Y looks back, right stick looks around, up on the D-pad chats online, Start pauses and opens this screen.</p>
@@ -442,11 +442,11 @@ LB.at=performance.now();requestAnimationFrame(LB.step)
 <button id=reset>Garage</button><button id=inspect>Inspect</button><select id=cap aria-hidden=true><option value=600>1</option><option value=1800>2</option><option selected value=3500>3</option><option value=7000>4</option></select><button id=clear>Clear</button></div>
 <footer><div><strong id=mph>00</strong> MPH <small id=gear>READY</small></div><aside id=tips><span id=controls></span><small id=stats></small></aside><div><button id=go>Start derby</button> <button id=frameBtn>Show frame</button><button id=settings>Settings</button><button class=mus id=fMusic></button></div></footer>
 <audio id=score loop preload=auto></audio>
-<script>(async()=>{let n=4297958,note=document.getElementById('veilNote'),text=null
+<script>(async()=>{let n=4325186,note=document.getElementById('veilNote'),text=null
 if(note.style.cssText)return
 let t0=performance.now();window.LOADLOG=[]
 LB.base=0;for(let go=0;go<4&&text===null;go++)try{
- let r=await fetch('ground/core.json?v=ab2bcef910ae'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
+ let r=await fetch('ground/core.json?v=d849fda591e7'+(go?'&r='+go:''));if(!r.ok||!r.body)throw Error(r.status)
  let d=r.body.getReader(),t=new TextDecoder,o=[],k=0;for(;;){let q=await d.read();if(q.done)break;k+=q.value.length;o.push(t.decode(q.value,{stream:true}));LB.set(.62*Math.min(1,k/n))}
  o.push(t.decode());if(k<n)throw Error('short '+k);let c=JSON.parse(o.join(''))
  let g=await new Response(new Blob([Uint8Array.from(atob(c.z),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
