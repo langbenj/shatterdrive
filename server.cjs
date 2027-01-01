@@ -4,7 +4,7 @@
    Settings (environment variables): PORT (8080), MAX_GAMES (how many games may run at once, 30), MAX_PLAYERS (all connections, 500), GAME (path of the game file) */
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib'),os=require('os')
 const {checkName,cleanChat}=require('./name-filter.cjs')
-const PORT=+process.env.PORT||8080,MAXROOMS=+process.env.MAX_GAMES||30,MAXALL=+process.env.MAX_PLAYERS||500,GAME=process.env.GAME||path.join(__dirname,'index.html'),VERSIONS=[2,3], /* 2: eleven arenas, 3: ten. Pages of either kind play among themselves */ SEATS=10,FEWEST=4
+const PORT=+process.env.PORT||8080,MAXROOMS=+process.env.MAX_GAMES||30,MAXALL=+process.env.MAX_PLAYERS||500,GAME=process.env.GAME||path.join(__dirname,'index.html'),VERSIONS=[2,3,4], /* 2: eleven arenas, 3: ten and Tilt, 4: without Ember Foundry, so everything behind it is one lower. Pages of each kind play among themselves */ SEATS=10,FEWEST=4
 // ---- the page
 let page=null,packed=null,tag=''
 function load(){page=fs.readFileSync(GAME);packed=zlib.gzipSync(page,{level:6});tag='"'+crypto.createHash('sha1').update(page).digest('hex').slice(0,16)+'"'}
@@ -53,13 +53,13 @@ server.on('upgrade',(q,s)=>{
 // they do not say races:1 when they come in, so races are left out of their list and their codes are turned down.
 // The same for Tilt, arena TILT (one more than those pages have): a page that knows it says tilt:1. Others neither list nor enter a game that is on it, and
 // if they are in the room already, they are told 'random arena' and sit that round out (its host leaves them out of the cars).
-const TILT=10 // version 2 pages have eleven arenas of their own, their 10 is no Tilt
-const tilted=r=>r.v!==2&&r.ev!=='race'&&(r.realm===TILT||r.phase==='race'&&r.now===TILT)
+const TILT=10 // of version 3 pages; the others have another arena at 10, or none
+const tilted=r=>r.v===3&&r.ev!=='race'&&(r.realm===TILT||r.phase==='race'&&r.now===TILT)
 const clients=new Set,rooms=new Map,letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const code=()=>{for(;;){let c='';for(let b of crypto.randomBytes(5))c+=letters[b%32];if(!rooms.has(c)&&checkName(c+' ok').ok)return c}}
 function open(o){let r={code:code(),title:'Server',open:true,realm:-1,grade:'derby',bots:true,max:SEATS,ev:'derby',track:'',laps:2,phase:'wait',now:0,spare:0,seats:[],since:Date.now(),...o};rooms.set(r.code,r);return r}
 const head=r=>({code:r.code,title:r.title,realm:r.realm,now:r.now,grade:r.grade,bots:r.bots,max:r.max,open:r.open,phase:r.phase,n:r.seats.length,spare:r.phase==='race'?r.spare:0,ev:r.ev,...(r.ev==='race'?{track:r.track,laps:r.laps}:{})})
-const headFor=(r,c)=>{let h=head(r);if(c.tilt||r.v===2||r.ev==='race')return h;if(tilted(r))h.spare=0;if(h.realm===TILT)h.realm=-1;if(h.now===TILT)h.now=0;return h}
+const headFor=(r,c)=>{let h=head(r);if(c.tilt||r.v!==3||r.ev==='race')return h;if(tilted(r))h.spare=0;if(h.realm===TILT)h.realm=-1;if(h.now===TILT)h.now=0;return h}
 const peer=c=>({id:c.id,name:c.name,car:c.car,look:c.look,at:c.at,away:c.away,in:c.in,...(c.tilt?{tilt:1}:{})})
 const tell=(r,o,but)=>{let m=JSON.stringify(o);for(let c of r.seats)if(c!==but)c.k.send(m)}
 const both=(r,o)=>{for(let k of [true,false]){let L=r.seats.filter(c=>!!c.tilt===k);if(L.length){let m=JSON.stringify({...o,room:headFor(r,L[0])});for(let c of L)c.k.send(m)}}} // each kind of page gets the room in its own words
@@ -91,7 +91,7 @@ function join(k){
    case 'list':return k.send({t:'list',rooms:list(c.v,c.races,c.tilt),online:clients.size})
    case 'new':{if(rooms.size>=MAXROOMS)return k.send({t:'err',why:'All '+MAXROOMS+' games are taken right now. Join one from the list.'})
     if(now-c.made<4000)return k.send({t:'err',why:'Wait a few seconds before starting another game.'});c.made=now
-    let q=checkName(m.title||c.name);let ev=c.races&&m.ev==='race'?'race':'derby';return enter(c,open({ev,title:q.ok?(m.title?q.name:q.name+'\'s game'):c.name+'\'s game',...rules(m,{realm:-1,grade:'derby',bots:true,max:SEATS,open:true,ev,track:'',laps:2},FEWEST,c.tilt||c.v===2),v:c.v}))}
+    let q=checkName(m.title||c.name);let ev=c.races&&m.ev==='race'?'race':'derby';return enter(c,open({ev,title:q.ok?(m.title?q.name:q.name+'\'s game'):c.name+'\'s game',...rules(m,{realm:-1,grade:'derby',bots:true,max:SEATS,open:true,ev,track:'',laps:2},FEWEST,c.tilt||c.v!==3),v:c.v}))}
    case 'join':{let to=rooms.get(String(m.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''));if(to&&(to.v!==c.v||to.ev==='race'&&!c.races||tilted(to)&&!c.tilt))return k.send({t:'err',why:'That game is on another version of Shatterdrive. Reload the page and try again.'})
     if(!to){if(++c.tries>30)return k.kill();return k.send({t:'err',why:'No game has that code. Check it and try again.'})}
     if(to===r)return;if(to.seats.length>=to.max)return k.send({t:'err',why:'That game is full.'});c.tries=0;return enter(c,to)}
@@ -101,7 +101,7 @@ function join(k){
    case 'in':if(r&&c.in!==!!m.on){c.in=!!m.on;roster(r);idle(r)}return
    case 'phase':if(!r||host(r)!==c||!['wait','race'].includes(m.p))return;r.phase=m.p;r.now=int(m.now,0,10,r.now);r.spare=int(m.spare,0,SEATS,0);return both(r,{t:'room'})
    case 'spare':if(!r||host(r)!==c)return;{let n=int(m.n,0,SEATS,0);if(n===r.spare)return;r.spare=n;return both(r,{t:'room'})}
-   case 'opts':if(!r||host(r)!==c)return;Object.assign(r,rules(m,r,Math.max(FEWEST,r.seats.length),c.tilt||c.v===2));return both(r,{t:'room'})
+   case 'opts':if(!r||host(r)!==c)return;Object.assign(r,rules(m,r,Math.max(FEWEST,r.seats.length),c.tilt||c.v!==3));return both(r,{t:'room'})
    case 'chat':{if(!r||typeof m.m!=='string')return;c.said=Math.min(4,c.said+(now-c.saidAt)/1500);c.saidAt=now;if(c.said<1)return k.send({t:'hush'});c.said--;let txt=cleanChat(m.m.slice(0,400));return txt&&tell(r,{t:'chat',from:c.id,m:txt})}
    case 'x':{if(!r||typeof m.k!=='string'||m.k.length>12)return;if(['load','go','end','seat','noseat','swap','tb'].includes(m.k)&&host(r)!==c)return;return tell(r,{t:'x',k:m.k,from:c.id,d:m.d},c)}
    case 's':if(r&&Array.isArray(m.d)&&m.d.length<=SEATS)return tell(r,{t:'s',from:c.id,d:m.d},c)}}}
